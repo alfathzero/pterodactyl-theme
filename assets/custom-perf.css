@@ -100,12 +100,14 @@ div.w-full.bg-neutral-900 .dw-card,
 .dw-card:hover::after { opacity: 1; }
 
 /* ------------------------------------------------------------
-   6. Batasi kerja layout/paint per blok (tidak mengubah ukuran).
+   6. Batasi kerja layout per kartu dashboard.
+      PENTING: jangan pakai `contain: layout` di elemen yang isinya
+      bisa lebih lebar dari parent (mis. inner tab bar Console/Files/
+      Databases). Containment bikin overflow-nya tak terdeteksi
+      parent `overflow-x:auto` → tab bar ga bisa digeser.
    ------------------------------------------------------------ */
 .gl-hero,
-.dw-card,
-#app a[href^="/server/"]:has(.status-bar),
-#app div:has(> a[href*="/files"]) {
+.dw-card {
   contain: layout style;
 }
 
@@ -119,7 +121,15 @@ div.w-full.bg-neutral-900 .dw-card,
 }
 
 /* ------------------------------------------------------------
-   8. Animasi non-esensial dimatikan saat OS minta hemat gerak.
+   8. Tab bar server (Console/Files/Databases/...) dijamin bisa
+      digeser horizontal di layar sempit.
+   ------------------------------------------------------------ */
+#app div:has(> a[href*="/files"]):has(> a[href*="/console"]) {
+  min-width: max-content;
+}
+
+/* ------------------------------------------------------------
+   9. Animasi non-esensial dimatikan saat OS minta hemat gerak.
    ------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   #app .dyn-glass::after { animation: none !important; }
