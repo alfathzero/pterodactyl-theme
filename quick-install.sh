@@ -28,7 +28,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.0.1"
+DEFAULT_REF="v1.0.2"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -44,17 +44,28 @@ DO_PROFILE=0
 SKIP_MUSIC="${SKIP_MUSIC:-0}"
 SKIP_LEADERBOARD="${SKIP_LEADERBOARD:-0}"
 SKIP_WIDGETS="${SKIP_WIDGETS:-0}"
+DEFAULT_SHOP_URL="https://t.me/Auto_Order_By_Alfa_bot"
+SHOP_URL=""
+SHOP_URL_SET=0
 
 log()  { printf '%s\n' "$*"; }
 warn() { printf '[!] %s\n' "$*" >&2; }
 die()  { printf '[x] %s\n' "$*" >&2; exit 1; }
+
+validate_shop() {
+  case "$1" in
+    http://*|https://*) ;;
+    *) die "Link Shop Bot harus diawali http:// atau https://" ;;
+  esac
+}
 
 usage() {
   cat <<'EOF'
 quick-install.sh — installer instan pterodactyl-theme
 
   --panel DIR        lokasi panel (default /var/www/pterodactyl)
-  --ref REF          tag yang dipakai (default v1.0.0)
+  --ref REF          tag yang dipakai (default v1.0.2)
+  --shop-url URL     link Shop Bot (default link tema)
   --edge             pakai branch main (tanpa jaminan stabil)
   --sha256 HASH      cek sha256 tarball manual
   --no-verify        lewati verifikasi SHA256SUMS
@@ -70,6 +81,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --panel) shift; [ $# -gt 0 ] || die "--panel butuh nilai"; PANEL="$1" ;;
     --ref) shift; [ $# -gt 0 ] || die "--ref butuh nilai"; REF="$1" ;;
+    --shop-url) shift; [ $# -gt 0 ] || die "--shop-url butuh nilai"; SHOP_URL="$1"; SHOP_URL_SET=1 ;;
     --edge) REF="main" ;;
     --sha256) shift; [ $# -gt 0 ] || die "--sha256 butuh nilai"; SHA256_EXPECT="$1" ;;
     --no-verify) NO_VERIFY=1 ;;
@@ -99,6 +111,19 @@ if [ ! -f "$PANEL/artisan" ]; then
 fi
 [ -f "$PANEL/artisan" ] || die "$PANEL bukan folder panel Pterodactyl"
 PANEL="$(cd "$PANEL" && pwd)"
+
+# ---------- link Shop Bot: flag > config lama > default ----------
+CFG_REL="public/assets/custom-theme-config.js"
+CFG_FILE="$PANEL/$CFG_REL"
+EXISTING_SHOP=""
+if [ -f "$CFG_FILE" ]; then
+  EXISTING_SHOP="$(sed -n "s/.*shopUrl[[:space:]]*:[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$CFG_FILE" | sed -n '1p' || true)"
+fi
+if [ "$SHOP_URL_SET" = "0" ]; then
+  SHOP_URL="${EXISTING_SHOP:-$DEFAULT_SHOP_URL}"
+else
+  validate_shop "$SHOP_URL"
+fi
 
 # ---------- syarat dasar ----------
 for bin in curl tar sha256sum php python3 crontab; do
@@ -203,6 +228,7 @@ for pair in "templates/base-core.blade.php:resources/views/templates/base/core.b
   else log "  ~ UBAH    $rel"; fi
   TOUCHED="$TOUCHED $rel"
 done
+TOUCHED="$TOUCHED $CFG_REL"
 [ -e "$PANEL/resources/views/layouts/admin.blade.php" ] && TOUCHED="$TOUCHED resources/views/layouts/admin.blade.php"
 for rel in routes/base.php routes/chat.php routes/music.php routes/leaderboard.php routes/widgets.php \
            app/Http/Kernel.php \
@@ -220,6 +246,7 @@ log "  backend: musik=$([ "$SKIP_MUSIC" = "1" ] && echo skip || echo pasang)" \
     "widget=$([ "$SKIP_WIDGETS" = "1" ] && echo skip || echo pasang)" \
     "chat=$([ "$DO_CHAT" = "1" ] && echo pasang || echo skip)" \
     "profile=$([ "$DO_PROFILE" = "1" ] && echo pasang || echo skip)"
+log "  shop bot: $SHOP_URL"
 
 if [ "$DRY_RUN" = "1" ]; then
   log "[5/5] DRY-RUN selesai. Tidak ada file yang diubah."
@@ -228,12 +255,23 @@ fi
 
 if [ "$ASSUME_YES" != "1" ]; then
   if [ -r /dev/tty ]; then
-    printf 'Lanjut install? [y/N] '
-    read -r answer < /dev/tty
+    if [ "$SHOP_URL_SET" = "0" ]; then
+      printf 'Link Shop Bot [%s]: ' "$SHOP_URL"
+      read -r shop_input < /dev/tty || shop_input=""
+      if [ -n "${shop_input:-}" ]; then
+        SHOP_URL="$shop_input"
+        SHOP_URL_SET=1
+      fi
+    fi
+    validate_shop "$SHOP_URL"
+    printf 'Lanjut install? Link Shop: %s [y/N] ' "$SHOP_URL"
+    read -r answer < /dev/tty || answer=""
     case "$answer" in y|Y|yes|YES) ;; *) die "dibatalkan" ;; esac
   else
     die "bukan TTY. Jalankan ulang dengan --yes kalau sudah yakin"
   fi
+else
+  [ "$SHOP_URL_SET" = "1" ] && validate_shop "$SHOP_URL"
 fi
 
 # ---------- snapshot + install ----------
@@ -264,6 +302,18 @@ restore() {
 log "[5/5] Install ..."
 snapshot
 
+write_shop_config() {
+  mkdir -p "$(dirname "$CFG_FILE")"
+  python3 - "$CFG_FILE" "$SHOP_URL" <<'PY'
+import json, sys
+path, url = sys.argv[1], sys.argv[2]
+with open(path, 'w', encoding='utf-8') as f:
+    f.write('window.PTERO_CFG = ' + json.dumps({'shopUrl': url}, ensure_ascii=False) + ';\n')
+PY
+  WEBUSER="www-data"; id -u nginx >/dev/null 2>&1 && WEBUSER="nginx"
+  chown "$WEBUSER:$WEBUSER" "$CFG_FILE" 2>/dev/null || true
+}
+
 on_error() {
   rc=$?
   restore
@@ -280,12 +330,14 @@ fi
 if [ "$DO_PROFILE" = "1" ]; then
   ( cd "$SRC" && bash ./profile-install.sh )
 fi
+write_shop_config
 
 php "$PANEL/artisan" view:clear >/dev/null 2>&1 || true
 trap - ERR
 
 log ""
 log "[✓] Selesai. Ref: $REF"
+log "    Shop Bot: $SHOP_URL"
 log "    Asset baru: $(ls "$PANEL/public/assets" | grep -c '^custom-' ) file custom-*"
 log "    Hard refresh browser (Ctrl+Shift+R) atau Incognito."
 log "    Kalau pakai Cloudflare: Purge Cache sekali."

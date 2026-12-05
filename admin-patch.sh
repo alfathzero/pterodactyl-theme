@@ -70,6 +70,7 @@ if "THEME-ADMIN-CSS START" not in src:
 if "THEME-ADMIN-JS START" not in src:
     js = (
         "        <!-- THEME-ADMIN-JS START (pterodactyl-theme) -->\n"
+        f'        <script src="/assets/custom-theme-config.js?v=1"></script>\n'
         f'        <script src="/assets/custom-orb.js?v={oj}"></script>\n'
         f'        <script src="/assets/custom-chat.js?v={cj}"></script>\n'
         "        <!-- THEME-ADMIN-JS END -->\n"
@@ -87,6 +88,11 @@ synced = re.sub(r'/assets/custom-orb\.css\?v=\d+', f'/assets/custom-orb.css?v={o
 synced = re.sub(r'/assets/custom-chat\.css\?v=\d+', f'/assets/custom-chat.css?v={cc}', synced)
 synced = re.sub(r'/assets/custom-orb\.js\?v=\d+', f'/assets/custom-orb.js?v={oj}', synced)
 synced = re.sub(r'/assets/custom-chat\.js\?v=\d+', f'/assets/custom-chat.js?v={cj}', synced)
+if "custom-theme-config.js" not in synced:
+    m = re.search(r'([ \t]*)<script src="/assets/custom-orb\.js\?v=\d+"></script>', synced)
+    if m:
+        synced = synced[:m.start()] + m.group(1) + '<script src="/assets/custom-theme-config.js?v=1"></script>\n' + synced[m.start():]
+        changed.append("config")
 if synced != src:
     changed.append("versi asset")
     src = synced

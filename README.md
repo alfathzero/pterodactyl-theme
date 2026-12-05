@@ -24,11 +24,11 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.0.1`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.0.2`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 ```bash
 # 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.1/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.2/quick-install.sh -o /tmp/pti.sh
 
 # 2. lihat rencana, tidak mengubah file
 bash /tmp/pti.sh --dry-run
@@ -37,15 +37,19 @@ bash /tmp/pti.sh --dry-run
 sudo bash /tmp/pti.sh --yes
 ```
 
+Tanpa `--yes`, installer nanya **Link Shop Bot** (Enter = pakai default/config lama). Non-interaktif: tambah `--shop-url "https://t.me/..."`.
+Link disimpan di `public/assets/custom-theme-config.js` dan dibaca `custom-orb.js`. Link Developer tidak diubah.
+
 Sekali jalan (non-interaktif):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.1/quick-install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.2/quick-install.sh | sudo bash -s -- --yes
 ```
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.0.1
+--ref REF              tag lain, mis. v1.0.2
+--shop-url URL         link Shop Bot (default link tema)
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
 --no-verify            lewati verifikasi SHA256SUMS
@@ -269,7 +273,7 @@ uninstall.sh          restore tema dari backup
 - `templates/base-core.blade.php` mengandung blok **SANO NEON** (toast "Selamat Pagi/Siang/Malam, Hai <user> 👋" neon) di dalam `@section('container')`. Mau buang? Hapus bagian di antara `{{-- START: SANO NEON --}}` sampai `{{-- END: SANO NEON --}}`.
 - Playlist musik sekarang **per akun dan disimpan di server** (`storage/app/music/playlist.json`). File lagu privat, hanya bisa di-stream lewat `/music/stream/{file}` setelah login dan hanya oleh pemiliknya (admin utama boleh moderasi). Kuota 25 lagu / 300 MB per akun.
 - File lagu lama dari versi publik otomatis dimigrasi ke storage privat dengan `owner_id: 0` (tersembunyi). Untuk mengklaim/menghapusnya, edit `playlist.json` atau jalankan `music-uninstall.sh --purge-files`.
-- Link Shop Bot ada di `assets/custom-orb.js` (`SHOP_URL`) dan ikonnya `assets/custom-shop-bot.jpg`. Ganti link/logo tinggal edit dua file itu.
+- Link Shop Bot diatur di `public/assets/custom-theme-config.js` (`window.PTERO_CFG.shopUrl`), fallback ke `assets/custom-orb.js` (`SHOP_URL`). Ikonnya `assets/custom-shop-bot.jpg`. Link Developer (`TG_URL`) tetap di `custom-orb.js`.
 - **Foto profil**: setiap user bisa upload dari halaman `/account` (kartu "Foto Profil" paling atas). Foto di-crop center + resize ke 256×256 JPEG via GD, disimpan di `storage/app/private/avatars/{user_id}.jpg` (privat, butuh login buat akses lewat `/profile/avatar/{id}`). Avatar otomatis muncul di **chat room** (avatar bulat per pesan, fallback inisial gradient kalau belum upload) dan **navbar** (ganti ikon akun). Admin bisa lihat avatar user lain, user biasa cuma bisa lihat sendiri. `profile-install.sh` menambahkan migration (`avatar_path` di tabel `users`), controller `ProfileAvatarController`, route `routes/profile.php`, dan patch `User.php` (fillable + accessor `avatar_url`). Butuh `php-gd`.
 
 - Widget dashboard ambil data dari satu endpoint `/widgets/data` (cache global 60 detik). Status online ikut cache `leaderboard.json`; history sparkline di `storage/app/leaderboard-history.json` (60 titik terakhir, ditulis collector tiap menit). Pengumuman disimpan di `storage/app/announcement.json` dan diedit dari `/admin` → **Widget & Pengumuman**. Traffic pengunjung dihitung middleware `TrackVisitor` dan disimpan di Redis.

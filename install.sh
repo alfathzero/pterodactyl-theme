@@ -35,6 +35,12 @@ for f in custom-auth-3d.css custom-auth-3d.js custom-stats.js custom-anim.css cu
   cp "$REPO_DIR/assets/$f" "$PANEL_DIR/public/assets/$f"
 done
 
+# 1b. config toko (link Shop Bot) — jangan timpa kalau sudah ada
+CFG_FILE="$PANEL_DIR/public/assets/custom-theme-config.js"
+if [ ! -f "$CFG_FILE" ]; then
+  printf '%s\n' 'window.PTERO_CFG = { shopUrl: "https://t.me/Auto_Order_By_Alfa_bot" };' > "$CFG_FILE"
+fi
+
 # 2. blade templates (backup yang lama duluan)
 echo "[2/8] Deploy blade templates..."
 BASE="$PANEL_DIR/resources/views/templates/base/core.blade.php"
