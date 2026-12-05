@@ -24,11 +24,11 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.0.2`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.0.3`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 ```bash
 # 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.2/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.3/quick-install.sh -o /tmp/pti.sh
 
 # 2. lihat rencana, tidak mengubah file
 bash /tmp/pti.sh --dry-run
@@ -42,13 +42,13 @@ Link disimpan di `public/assets/custom-theme-config.js` dan dibaca `custom-orb.j
 
 Sekali jalan (non-interaktif):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.2/quick-install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.3/quick-install.sh | sudo bash -s -- --yes
 ```
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.0.2
+--ref REF              tag lain, mis. v1.0.3
 --shop-url URL         link Shop Bot (default link tema)
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual

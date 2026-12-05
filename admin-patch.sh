@@ -51,55 +51,44 @@ python3 - "$ADMIN" "$ORB_CSS_V" "$CHAT_CSS_V" "$ORB_JS_V" "$CHAT_JS_V" <<'PYEOF'
 import re, sys
 p, oc, cc, oj, cj = sys.argv[1:6]
 src = open(p).read()
-changed = []
+orig = src
 
-if "THEME-ADMIN-CSS START" not in src:
-    css = (
-        "        <!-- THEME-ADMIN-CSS START (pterodactyl-theme) -->\n"
-        f'        <link rel="stylesheet" href="/assets/custom-orb.css?v={oc}">\n'
-        f'        <link rel="stylesheet" href="/assets/custom-chat.css?v={cc}">\n'
-        "        <!-- THEME-ADMIN-CSS END -->\n"
-    )
-    i = src.find("</head>")
-    if i != -1:
-        src = src[:i] + css + src[i:]
-        changed.append("CSS")
-    else:
-        print("[!] </head> ga ketemu — CSS admin dilewati")
+# 1) buang blok lama (bermarker maupun tidak) biar tidak dobel
+src = re.sub(r"[ \t]*<!-- THEME-ADMIN-CSS START.*?<!-- THEME-ADMIN-CSS END -->\n?", "", src, flags=re.S)
+src = re.sub(r"[ \t]*<!-- THEME-ADMIN-JS START.*?<!-- THEME-ADMIN-JS END -->\n?", "", src, flags=re.S)
+# buang sisa blok lama tanpa marker (orb/chat/config yang ditanam manual)
+src = re.sub(r"[ \t]*\{\{--\s*orb menu.*?--\}\}\n?", "", src, flags=re.S)
+src = re.sub(r"[ \t]*<link[^>]*/assets/custom-(?:orb|chat)\.css[^>]*>\n?", "", src)
+src = re.sub(r"[ \t]*<script[^>]*/assets/custom-(?:orb|chat)\.js[^>]*></script>\n?", "", src)
+src = re.sub(r"[ \t]*<script[^>]*/assets/custom-theme-config\.js[^>]*></script>\n?", "", src)
 
-if "THEME-ADMIN-JS START" not in src:
-    js = (
-        "        <!-- THEME-ADMIN-JS START (pterodactyl-theme) -->\n"
-        f'        <script src="/assets/custom-theme-config.js?v=1"></script>\n'
-        f'        <script src="/assets/custom-orb.js?v={oj}"></script>\n'
-        f'        <script src="/assets/custom-chat.js?v={cj}"></script>\n'
-        "        <!-- THEME-ADMIN-JS END -->\n"
-    )
-    i = src.find("</body>")
-    if i != -1:
-        src = src[:i] + js + src[i:]
-        changed.append("JS")
-    else:
-        print("[!] </body> ga ketemu — JS admin dilewati")
+css = (
+    "        <!-- THEME-ADMIN-CSS START (pterodactyl-theme) -->\n"
+    f'        <link rel="stylesheet" href="/assets/custom-orb.css?v={oc}">\n'
+    f'        <link rel="stylesheet" href="/assets/custom-chat.css?v={cc}">\n'
+    "        <!-- THEME-ADMIN-CSS END -->\n"
+)
+js = (
+    "        <!-- THEME-ADMIN-JS START (pterodactyl-theme) -->\n"
+    f'        <script src="/assets/custom-theme-config.js?v=1"></script>\n'
+    f'        <script src="/assets/custom-orb.js?v={oj}"></script>\n'
+    f'        <script src="/assets/custom-chat.js?v={cj}"></script>\n'
+    "        <!-- THEME-ADMIN-JS END -->\n"
+)
+i = src.find("</head>")
+if i != -1:
+    src = src[:i] + css + src[i:]
+else:
+    print("[!] </head> ga ketemu — CSS admin dilewati")
+i = src.find("</body>")
+if i != -1:
+    src = src[:i] + js + src[i:]
+else:
+    print("[!] </body> ga ketemu — JS admin dilewati")
 
-# selalu sinkronin versi asset (biar upgrade tema langsung kepakai di /admin)
-synced = src
-synced = re.sub(r'/assets/custom-orb\.css\?v=\d+', f'/assets/custom-orb.css?v={oc}', synced)
-synced = re.sub(r'/assets/custom-chat\.css\?v=\d+', f'/assets/custom-chat.css?v={cc}', synced)
-synced = re.sub(r'/assets/custom-orb\.js\?v=\d+', f'/assets/custom-orb.js?v={oj}', synced)
-synced = re.sub(r'/assets/custom-chat\.js\?v=\d+', f'/assets/custom-chat.js?v={cj}', synced)
-if "custom-theme-config.js" not in synced:
-    m = re.search(r'([ \t]*)<script src="/assets/custom-orb\.js\?v=\d+"></script>', synced)
-    if m:
-        synced = synced[:m.start()] + m.group(1) + '<script src="/assets/custom-theme-config.js?v=1"></script>\n' + synced[m.start():]
-        changed.append("config")
-if synced != src:
-    changed.append("versi asset")
-    src = synced
-
-if changed:
+if src != orig:
     open(p, "w").write(src)
-    print("[*] Patch orb admin dipasang/diupdate: " + ", ".join(changed))
+    print("[*] Patch orb admin dipasang/diupdate (idempotent, tanpa duplikat)")
 else:
     print("[*] Patch orb admin udah ada, skip")
 PYEOF
