@@ -106,6 +106,10 @@ echo "    Login: globe titik 3D + efek sentuh"
 echo "    Panel: tema glass, animasi list, widget + island pengumuman"
 echo "    Orb: pojok kanan bawah, muncul juga di /admin"
 echo "    Musik: playlist per akun, file privat di storage/app/music"
-echo "    Chat Room (opsional): sudo ./chat-install.sh
-    Widget dashboard: otomatis (pengumuman di /admin -> Widget & Pengumuman)"
+if grep -q "chat.php" "$PANEL_DIR/routes/base.php" 2>/dev/null; then
+  echo "    Chat Room: aktif"
+else
+  echo "    Chat Room (opsional): sudo ./chat-install.sh"
+fi
+echo "    Widget dashboard: otomatis (pengumuman di /admin -> Widget & Pengumuman)"
 echo "    Uninstall: ./uninstall.sh"
