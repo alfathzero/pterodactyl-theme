@@ -23,7 +23,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.0.6"
+DEFAULT_REF="v1.0.7"
 DEFAULT_PANEL="/var/www/pterodactyl"
 
 REF="$DEFAULT_REF"

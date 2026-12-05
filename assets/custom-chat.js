@@ -492,6 +492,9 @@
         var err = errMsg(r.data);
         if (!err && r.status === 429) err = 'Terlalu banyak kirim — tunggu sebentar ya';
         if (!err && r.status === 419) err = 'Sesi kedaluwarsa — refresh halaman dulu';
+        if (r.status === 404 || r.status === 405) {
+          err = 'Chat Room belum dipasang di panel ini. Jalankan: sudo ./chat-install.sh (atau install ulang dengan --chat)';
+        }
         toast('⚠️ ' + (err || 'Gagal kirim'));
       }
     }).catch(function () { st.sending = false; toast('⚠️ Koneksi error'); });

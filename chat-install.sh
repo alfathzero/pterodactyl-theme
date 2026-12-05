@@ -46,20 +46,23 @@ cp "$REPO_DIR/chat/routes/chat.php" "$PANEL_DIR/routes/"
 
 # 3. sisipin require chat.php SEBELUM catch-all SPA di routes/base.php
 python3 - "$BASE" <<'PYEOF'
-import sys
+import re, sys
 base = sys.argv[1]
 src = open(base).read()
-if "CHAT-ROOM START" in src:
-    print("[3/6] require chat.php udah ada di routes/base.php")
-else:
-    block = ("/* CHAT-ROOM START — custom chat room (pterodactyl-theme) */\n"
-             "require __DIR__ . '/chat.php';\n"
-             "/* CHAT-ROOM END */\n\n")
+block = ("/* CHAT-ROOM START — custom chat room (pterodactyl-theme) */\n"
+         "require __DIR__ . '/chat.php';\n"
+         "/* CHAT-ROOM END */\n\n")
+# buang blok lama (bermarker atau require lepas) biar bisa diperbaiki urutannya
+src = re.sub(r"[ \t]*/\* CHAT-ROOM START.*?CHAT-ROOM END \*/\n?\n?", "", src, flags=re.S)
+src = re.sub(r"^require __DIR__ \. '/chat\.php';\n", "", src, flags=re.M)
+# wajib sebelum catch-all SPA; kalau ga ada, sebelum Route:: pertama
+i = src.find("Route::get('/{react}'")
+if i == -1:
     i = src.find("Route::")
-    if i == -1:
-        sys.exit("[!] Ga nemu 'Route::' di base.php — sisipin manual: require __DIR__.'/chat.php'; di paling awal")
-    open(base, "w").write(src[:i] + block + src[i:])
-    print("[3/6] require chat.php disisipin ke routes/base.php")
+if i == -1:
+    sys.exit("[!] Ga nemu 'Route::' di base.php — sisipin manual: require __DIR__.'/chat.php'; di paling awal")
+open(base, "w").write(src[:i] + block + src[i:])
+print("[3/6] require chat.php dipasang SEBELUM catch-all SPA")
 PYEOF
 
 # 4. bikin tabel
@@ -91,6 +94,12 @@ echo "    cron: tiap 30 menit hapus pesan > 24 jam"
 sudo -u www-data php "$PANEL_DIR/artisan" route:clear 2>/dev/null || php "$PANEL_DIR/artisan" route:clear
 sudo -u www-data php "$PANEL_DIR/artisan" config:clear 2>/dev/null || true
 sudo -u www-data php "$PANEL_DIR/artisan" view:clear 2>/dev/null || true
+if php "$PANEL_DIR/artisan" route:list --path=chat 2>/dev/null | grep -qE 'POST[[:space:]]+chat/messages'; then
+  echo "[5b/6] Route POST chat/messages terdaftar"
+else
+  echo "[!] Route POST chat/messages BELUM terdaftar."
+  echo "    Cek $PANEL_DIR/routes/base.php: require __DIR__.'/chat.php'; harus SEBELUM catch-all SPA."
+fi
 WEBUSER="www-data"
 id -u nginx >/dev/null 2>&1 && WEBUSER="nginx"
 chown -R "$WEBUSER:$WEBUSER" "$PANEL_DIR/app" "$PANEL_DIR/routes" "$PANEL_DIR/database/migrations" "$PANEL_DIR/storage" "$PANEL_DIR/bootstrap/cache" "$PANEL_DIR/public/assets" 2>/dev/null || true

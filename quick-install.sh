@@ -28,7 +28,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.0.6"
+DEFAULT_REF="v1.0.7"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -353,6 +353,13 @@ PY
     warn "      systemctl status wings --no-pager"
     warn "  Status server kuning + 0 online biasanya node/Wings belum konek ke panel."
   fi
+fi
+
+# chat: tombol selalu tampil, backend cuma kalau --chat
+if ! grep -q "chat.php" "$PANEL/routes/base.php" 2>/dev/null; then
+  warn "Tombol Chat Room tampil, tapi backend chat BELUM dipasang."
+  warn "  Aktifkan: ulangi install dengan --chat"
+  warn "  (abaikan kalau memang tidak mau pakai Chat Room)"
 fi
 
 log ""

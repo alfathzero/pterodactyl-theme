@@ -149,7 +149,7 @@
     <script src="/assets/custom-glass.js?v=2"></script>
     <script src="/assets/custom-theme-config.js?v=1"></script>
     <script src="/assets/custom-orb.js?v=16"></script>
-    <script src="/assets/custom-chat.js?v=11"></script>
+    <script src="/assets/custom-chat.js?v=12"></script>
     <script src="/assets/custom-leaderboard.js?v=3"></script>
     <script src="/assets/custom-widgets.js?v=13"></script>
     <script src="/assets/custom-profile.js?v=4"></script>
