@@ -22,6 +22,47 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ---
 
+## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
+
+Skrip ini ambil **tag rilis** (`v1.0.0`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+
+```bash
+# 1. unduh dulu (biar bisa dibaca / diaudit)
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.0/quick-install.sh -o /tmp/pti.sh
+
+# 2. lihat rencana, tidak mengubah file
+bash /tmp/pti.sh --dry-run
+
+# 3. install
+sudo bash /tmp/pti.sh --yes
+```
+
+Sekali jalan (non-interaktif):
+```bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.0/quick-install.sh | sudo bash -s -- --yes
+```
+
+Flag:
+```
+--panel DIR            lokasi panel (default /var/www/pterodactyl)
+--ref REF              tag lain, mis. v1.0.0
+--edge                 pakai main (buat tes, bukan produksi)
+--sha256 HASH          cek sha256 tarball manual
+--no-verify            lewati verifikasi SHA256SUMS
+--dry-run              cuma tampilkan rencana
+--yes                  non-interaktif
+--skip-music --skip-leaderboard --skip-widgets
+--chat                 pasang Chat Room setelah tema
+--profile              pasang Foto Profil setelah tema
+```
+
+- Panel di folder lain: `--panel /var/www/panel`. Kalau cuma ada satu panel di `/var/www`, skrip deteksi otomatis.
+- `main` bergerak tiap commit → `--edge` cuma buat tes. Produksi pakai tag.
+- Butuh root, `curl`, `tar`, `sha256sum`, PHP. Minimal panel 1.11 / PHP 8.0.
+- Checksum **tarball** (bukan isi repo) tidak disimpan di repo supaya tidak self-reference; kalau mau, masukkan manual `--sha256 <hash>`.
+
+---
+
 ## 📖 Tutorial pasang di VPS lain (perlahan, step-by-step)
 
 > Syarat: Pterodactyl Panel **sudah terinstall & jalan** di VPS itu, dan lu punya akses **root** via SSH.
@@ -125,6 +166,7 @@ git pull
 sudo ./install.sh          # tema + musik + leaderboard + widget + orb admin
 sudo ./chat-install.sh     # kalau pakai Chat Room
 ```
+Atau lewat quick-install (tag baru): unduh ulang skrip dari tag terbaru, lalu `sudo bash /tmp/pti.sh --yes --ref <tag-baru>`.
 
 > `chat-install.sh`, `music-install.sh`, `leaderboard-install.sh`, dan `widgets-install.sh` idempotent — aman dijalankan ulang, dan WAJIB dijalankan lagi **setelah upgrade panel** (upgrade panel nimpa `routes/base.php`, bikin route chat/musik/leaderboard ilang → 404). `install.sh` sudah otomatis memanggil music + leaderboard + widget; kalau mau ulang backend tertentu: `sudo ./music-install.sh` / `sudo ./leaderboard-install.sh` / `sudo ./widgets-install.sh`.
 
@@ -207,6 +249,7 @@ widgets/       app/Http/Controllers/WidgetController.php -> endpoint /widgets/da
 templates/     base-core.blade.php     -> resources/views/templates/base/core.blade.php
                auth-core.blade.php     -> resources/views/templates/auth/core.blade.php
 install.sh            installer tema (assets + template + patch admin + musik + leaderboard + widget)
+quick-install.sh      installer instan: download tag + verifikasi SHA256SUMS + dry-run + rollback
 admin-patch.sh        pasang/cabut orb di layout admin (`--remove`), aman buat upgrade
 music-install.sh      installer backend musik per akun (controller + route + storage privat)
 music-uninstall.sh    cabut backend musik (file lagu tetap; `--purge-files` hapus permanen)

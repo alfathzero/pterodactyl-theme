@@ -1,0 +1,291 @@
+#!/usr/bin/env bash
+# ============================================================
+#  quick-install.sh — installer instan pterodactyl-theme
+#  (pin tag + verifikasi SHA256 + dry-run + rollback)
+#
+#  Pakai:
+#    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
+#pterodactyl-theme/v1.0.0/quick-install.sh -o /tmp/pti.sh
+#    bash /tmp/pti.sh --dry-run
+#    sudo bash /tmp/pti.sh --yes
+#
+#  Flag:
+#    --panel DIR        lokasi panel (default /var/www/pterodactyl)
+#    --ref REF          tag/commit yang dipakai (default v1.0.0)
+#    --edge             pakai branch main (tanpa jaminan stabil)
+#    --sha256 HASH      cek sha256 tarball manual (opsional)
+#    --no-verify        lewati verifikasi SHA256SUMS
+#    --dry-run          cuma tampilkan rencana, tidak mengubah apa pun
+#    --yes              non-interaktif (wajib kalau bukan TTY)
+#    --skip-music --skip-leaderboard --skip-widgets
+#    --chat             pasang Chat Room setelah tema
+#    --profile          pasang Foto Profil setelah tema
+#    --help
+#
+#  Aman: kalau install gagal di tengah, file panel yang tersentuh
+#  dikembalikan dari snapshot sementara.
+# ============================================================
+set -euo pipefail
+
+REPO="alfathzero/pterodactyl-theme"
+DEFAULT_REF="v1.0.0"
+DEFAULT_PANEL="/var/www/pterodactyl"
+MIN_PANEL="1.11.0"
+MIN_PHP="8.0.0"
+
+REF="$DEFAULT_REF"
+PANEL="${PANEL_DIR:-$DEFAULT_PANEL}"
+DRY_RUN=0
+ASSUME_YES=0
+NO_VERIFY=0
+SHA256_EXPECT=""
+DO_CHAT=0
+DO_PROFILE=0
+SKIP_MUSIC="${SKIP_MUSIC:-0}"
+SKIP_LEADERBOARD="${SKIP_LEADERBOARD:-0}"
+SKIP_WIDGETS="${SKIP_WIDGETS:-0}"
+
+log()  { printf '%s\n' "$*"; }
+warn() { printf '[!] %s\n' "$*" >&2; }
+die()  { printf '[x] %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+quick-install.sh — installer instan pterodactyl-theme
+
+  --panel DIR        lokasi panel (default /var/www/pterodactyl)
+  --ref REF          tag yang dipakai (default v1.0.0)
+  --edge             pakai branch main (tanpa jaminan stabil)
+  --sha256 HASH      cek sha256 tarball manual
+  --no-verify        lewati verifikasi SHA256SUMS
+  --dry-run          cuma tampilkan rencana, tidak mengubah apa pun
+  --yes              non-interaktif
+  --skip-music --skip-leaderboard --skip-widgets
+  --chat             pasang Chat Room setelah tema
+  --profile          pasang Foto Profil setelah tema
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --panel) shift; [ $# -gt 0 ] || die "--panel butuh nilai"; PANEL="$1" ;;
+    --ref) shift; [ $# -gt 0 ] || die "--ref butuh nilai"; REF="$1" ;;
+    --edge) REF="main" ;;
+    --sha256) shift; [ $# -gt 0 ] || die "--sha256 butuh nilai"; SHA256_EXPECT="$1" ;;
+    --no-verify) NO_VERIFY=1 ;;
+    --dry-run) DRY_RUN=1 ;;
+    --yes|-y) ASSUME_YES=1 ;;
+    --skip-music) SKIP_MUSIC=1 ;;
+    --skip-leaderboard) SKIP_LEADERBOARD=1 ;;
+    --skip-widgets) SKIP_WIDGETS=1 ;;
+    --chat) DO_CHAT=1 ;;
+    --profile) DO_PROFILE=1 ;;
+    --help|-h) usage; exit 0 ;;
+    *) die "flag tidak dikenal: $1 (pakai --help)" ;;
+  esac
+  shift
+done
+
+# ---------- deteksi panel ----------
+if [ ! -f "$PANEL/artisan" ]; then
+  CANDIDATES="$(find /var/www -maxdepth 2 -name artisan -type f 2>/dev/null | sed 's:/artisan$::' || true)"
+  COUNT="$(printf '%s\n' "$CANDIDATES" | grep -c . || true)"
+  if [ "$COUNT" = "1" ]; then
+    PANEL="$CANDIDATES"
+    warn "panel tidak di $DEFAULT_PANEL, pakai: $PANEL"
+  else
+    die "panel tidak ditemukan. Tentukan manual: --panel /path/ke/panel"
+  fi
+fi
+[ -f "$PANEL/artisan" ] || die "$PANEL bukan folder panel Pterodactyl"
+PANEL="$(cd "$PANEL" && pwd)"
+
+# ---------- syarat dasar ----------
+for bin in curl tar sha256sum php; do
+  command -v "$bin" >/dev/null 2>&1 || die "'$bin' tidak terpasang"
+done
+if [ "$DRY_RUN" = "0" ] && [ "$(id -u)" != "0" ]; then
+  die "install butuh root. Pakai: sudo bash $0 --yes"
+fi
+
+VER="$(sed -n "s/.*'version'[[:space:]]*=>[[:space:]]*'\([0-9][0-9.]*\)'.*/\1/p" "$PANEL/config/app.php" 2>/dev/null | head -n1 || true)"
+if [ -n "$VER" ]; then
+  SMALLEST="$(printf '%s\n%s\n' "$VER" "$MIN_PANEL" | sort -V | sed -n '1p')"
+  [ "$SMALLEST" = "$MIN_PANEL" ] || die "Panel $VER terlalu lama. Minimal $MIN_PANEL"
+else
+  warn "versi panel tidak terdeteksi, lanjut (minimal $MIN_PANEL)"
+fi
+PHPV="$(php -r 'echo PHP_VERSION;' 2>/dev/null || true)"
+if [ -n "$PHPV" ]; then
+  SMALLEST="$(printf '%s\n%s\n' "$PHPV" "$MIN_PHP" | sort -V | sed -n '1p')"
+  [ "$SMALLEST" = "$MIN_PHP" ] || die "PHP $PHPV terlalu lama. Minimal $MIN_PHP"
+fi
+FREE_KB="$(df -Pk /tmp | awk 'NR==2 {print $4}')"
+[ "${FREE_KB:-0}" -ge 300000 ] || die "Ruang /tmp kurang dari 300 MB"
+
+# ---------- kerja di temp ----------
+TMP="$(mktemp -d /tmp/pti.XXXXXX)"
+BK="$TMP/backup"
+cleanup() { rm -rf "$TMP"; }
+trap cleanup EXIT
+
+TARBALL="$TMP/theme.tar.gz"
+TOP=""
+SRC=""
+
+log "[*] Panel  : $PANEL (v${VER:-?})"
+log "[*] Theme  : $REPO @ $REF"
+log "[*] Mode   : $([ "$DRY_RUN" = "1" ] && echo 'DRY-RUN (tidak mengubah file)' || echo 'INSTALL')"
+
+if [ "$REF" = "main" ]; then
+  URL="https://codeload.github.com/$REPO/tar.gz/refs/heads/main"
+else
+  URL="https://codeload.github.com/$REPO/tar.gz/refs/tags/$REF"
+fi
+log "[1/5] Download $REF ..."
+for i in 1 2 3; do
+  if curl -fsSL --retry 2 -o "$TARBALL" "$URL"; then break; fi
+  [ "$i" = "3" ] && die "download gagal: $URL"
+  warn "download gagal, coba lagi ($i/3)"
+  sleep 2
+done
+
+if [ -n "$SHA256_EXPECT" ]; then
+  ACTUAL="$(sha256sum "$TARBALL" | awk '{print $1}')"
+  [ "$ACTUAL" = "$SHA256_EXPECT" ] || die "sha256 tarball tidak cocok. Dapat: $ACTUAL"
+  log "      sha256 tarball cocok"
+fi
+
+log "[2/5] Extract ..."
+tar -xzf "$TARBALL" -C "$TMP"
+TOP="$(find "$TMP" -maxdepth 1 -mindepth 1 -type d ! -path "$BK" | sort | sed -n '1p')"
+[ -n "$TOP" ] && [ -f "$TOP/install.sh" ] || die "isi tarball tidak valid"
+SRC="$TOP"
+
+if [ "$NO_VERIFY" = "0" ] && [ "$SHA256_EXPECT" = "" ]; then
+  SUMS="$TMP/SHA256SUMS"
+  SUMS_URL="https://raw.githubusercontent.com/$REPO/$REF/SHA256SUMS"
+  if curl -fsSL -o "$SUMS" "$SUMS_URL" 2>/dev/null; then
+    log "[3/5] Verifikasi SHA256SUMS ..."
+    ( cd "$SRC" && sha256sum -c --quiet "$SUMS" ) || die "verifikasi file gagal (SHA256SUMS tidak cocok)"
+    log "      semua file cocok"
+  elif [ -f "$SRC/SHA256SUMS" ]; then
+    warn "SHA256SUMS remote tidak bisa diambil, pakai dari tarball"
+    ( cd "$SRC" && sha256sum -c --quiet SHA256SUMS ) || die "verifikasi file gagal"
+    log "      semua file cocok"
+  else
+    warn "SHA256SUMS tidak ada — verifikasi dilewati"
+  fi
+else
+  log "[3/5] Verifikasi dilewati"
+fi
+
+# ---------- rencana + file yang dilindungi ----------
+ASSETS="$(cd "$SRC" && ls assets 2>/dev/null || true)"
+TOUCHED=""
+log "[4/5] Rencana perubahan:"
+for f in $ASSETS; do
+  rel="public/assets/$f"
+  if [ ! -e "$PANEL/$rel" ]; then
+    log "  + BARU    $rel"
+  elif cmp -s "$SRC/assets/$f" "$PANEL/$rel"; then
+    log "  = sama    $rel"
+  else
+    log "  ~ UBAH    $rel"
+  fi
+  TOUCHED="$TOUCHED $rel"
+done
+for pair in "templates/base-core.blade.php:resources/views/templates/base/core.blade.php" \
+            "templates/auth-core.blade.php:resources/views/templates/auth/core.blade.php"; do
+  src="${pair%%:*}"; rel="${pair##*:}"
+  if [ ! -e "$PANEL/$rel" ]; then log "  + BARU    $rel"
+  elif cmp -s "$SRC/$src" "$PANEL/$rel"; then log "  = sama    $rel"
+  else log "  ~ UBAH    $rel"; fi
+  TOUCHED="$TOUCHED $rel"
+done
+[ -e "$PANEL/resources/views/layouts/admin.blade.php" ] && TOUCHED="$TOUCHED resources/views/layouts/admin.blade.php"
+for rel in routes/base.php routes/chat.php routes/music.php routes/leaderboard.php routes/widgets.php \
+           app/Http/Kernel.php \
+           app/Http/Controllers/ChatController.php app/Http/Controllers/LeaderboardController.php \
+           app/Http/Controllers/WidgetController.php app/Http/Controllers/ProfileAvatarController.php \
+           app/Http/Controllers/Admin/WidgetController.php \
+           app/Http/Controllers/Music/MusicUploadController.php \
+           app/Http/Middleware/TrackVisitor.php \
+           app/Console/Commands/CollectLeaderboardCommand.php app/Console/Commands/ChatPruneCommand.php; do
+  [ -e "$PANEL/$rel" ] && TOUCHED="$TOUCHED $rel"
+done
+
+log "  backend: musik=$([ "$SKIP_MUSIC" = "1" ] && echo skip || echo pasang)" \
+    "leaderboard=$([ "$SKIP_LEADERBOARD" = "1" ] && echo skip || echo pasang)" \
+    "widget=$([ "$SKIP_WIDGETS" = "1" ] && echo skip || echo pasang)" \
+    "chat=$([ "$DO_CHAT" = "1" ] && echo pasang || echo skip)" \
+    "profile=$([ "$DO_PROFILE" = "1" ] && echo pasang || echo skip)"
+
+if [ "$DRY_RUN" = "1" ]; then
+  log "[5/5] DRY-RUN selesai. Tidak ada file yang diubah."
+  exit 0
+fi
+
+if [ "$ASSUME_YES" != "1" ]; then
+  if [ -r /dev/tty ]; then
+    printf 'Lanjut install? [y/N] '
+    read -r answer < /dev/tty
+    case "$answer" in y|Y|yes|YES) ;; *) die "dibatalkan" ;; esac
+  else
+    die "bukan TTY. Jalankan ulang dengan --yes kalau sudah yakin"
+  fi
+fi
+
+# ---------- snapshot + install ----------
+snapshot() {
+  mkdir -p "$BK"
+  for rel in $TOUCHED; do
+    if [ -e "$PANEL/$rel" ]; then
+      mkdir -p "$BK/$(dirname "$rel")"
+      cp -a "$PANEL/$rel" "$BK/$rel"
+    fi
+  done
+  printf '%s\n' $TOUCHED > "$TMP/existing.txt"
+}
+restore() {
+  [ -d "$BK" ] || return 0
+  warn "install gagal — mengembalikan file yang tersentuh"
+  while IFS= read -r rel; do
+    [ -z "$rel" ] && continue
+    if [ -e "$BK/$rel" ]; then
+      cp -a "$BK/$rel" "$PANEL/$rel"
+    else
+      rm -f "$PANEL/$rel"
+    fi
+  done < "$TMP/existing.txt"
+  php "$PANEL/artisan" view:clear >/dev/null 2>&1 || true
+}
+
+log "[5/5] Install ..."
+snapshot
+
+on_error() {
+  rc=$?
+  restore
+  die "install dibatalkan (exit $rc)"
+}
+trap on_error ERR
+
+export PANEL_DIR="$PANEL"
+export SKIP_MUSIC SKIP_LEADERBOARD SKIP_WIDGETS
+( cd "$SRC" && bash ./install.sh )
+if [ "$DO_CHAT" = "1" ]; then
+  ( cd "$SRC" && bash ./chat-install.sh )
+fi
+if [ "$DO_PROFILE" = "1" ]; then
+  ( cd "$SRC" && bash ./profile-install.sh )
+fi
+
+php "$PANEL/artisan" view:clear >/dev/null 2>&1 || true
+trap - ERR
+
+log ""
+log "[✓] Selesai. Ref: $REF"
+log "    Asset baru: $(ls "$PANEL/public/assets" | grep -c '^custom-' ) file custom-*"
+log "    Hard refresh browser (Ctrl+Shift+R) atau Incognito."
+log "    Kalau pakai Cloudflare: Purge Cache sekali."
