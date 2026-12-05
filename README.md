@@ -24,11 +24,11 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.0.0`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.0.1`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 ```bash
 # 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.0/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.1/quick-install.sh -o /tmp/pti.sh
 
 # 2. lihat rencana, tidak mengubah file
 bash /tmp/pti.sh --dry-run
@@ -39,13 +39,13 @@ sudo bash /tmp/pti.sh --yes
 
 Sekali jalan (non-interaktif):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.0/quick-install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.1/quick-install.sh | sudo bash -s -- --yes
 ```
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.0.0
+--ref REF              tag lain, mis. v1.0.1
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
 --no-verify            lewati verifikasi SHA256SUMS

@@ -28,7 +28,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.0.0"
+DEFAULT_REF="v1.0.1"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -101,7 +101,7 @@ fi
 PANEL="$(cd "$PANEL" && pwd)"
 
 # ---------- syarat dasar ----------
-for bin in curl tar sha256sum php; do
+for bin in curl tar sha256sum php python3 crontab; do
   command -v "$bin" >/dev/null 2>&1 || die "'$bin' tidak terpasang"
 done
 if [ "$DRY_RUN" = "0" ] && [ "$(id -u)" != "0" ]; then
