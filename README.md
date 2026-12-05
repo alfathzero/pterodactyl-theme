@@ -24,11 +24,11 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.0.5`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.0.6`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 ```bash
 # 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.5/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.6/quick-install.sh -o /tmp/pti.sh
 
 # 2. lihat rencana, tidak mengubah file
 bash /tmp/pti.sh --dry-run
@@ -42,13 +42,13 @@ Link disimpan di `public/assets/custom-theme-config.js` dan dibaca `custom-orb.j
 
 Sekali jalan (non-interaktif):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.5/quick-install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.6/quick-install.sh | sudo bash -s -- --yes
 ```
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.0.5
+--ref REF              tag lain, mis. v1.0.6
 --shop-url URL         link Shop Bot (default link tema)
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
@@ -183,7 +183,7 @@ Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 **Kalau dulu install lewat `quick-install.sh`** (tidak punya folder repo), pakai ini:
 ```bash
 # lihat rencana dulu
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.5/quick-uninstall.sh -o /tmp/ptu.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.6/quick-uninstall.sh -o /tmp/ptu.sh
 bash /tmp/ptu.sh --dry-run
 
 # hapus tema + backend musik/leaderboard/widget/orb admin
@@ -215,7 +215,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Masalah | Solusi |
 |---|---|
 | `[!] Panel ga ketemu` | Jalanin pakai `PANEL_DIR=/lokasi/panel sudo -E ./install.sh` |
-| `/admin` 500 setelah pasang tema | Bug lama: menu widget pakai `$isMainAdmin` yang cuma ada di panel fork. Jalankan ulang `quick-install.sh` v1.0.5+ atau `sudo ./widgets-install.sh` — sekarang ada fallback ke `auth()->user()->root_admin` |
+| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.6/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
 | Server status kuning + leaderboard 0 online | Bukan tema. Wings/node belum konek ke panel. Cek `sudo -u www-data php artisan leaderboard:collect -v`, `crontab -u www-data -l`, `systemctl status cron`, `systemctl status wings --no-pager`. Kalau collector bilang gagal ke Wings: cek FQDN node, port, token, firewall, SSL |
 | Tema muncul separo / lama | Cache view: `sudo -u www-data php artisan view:clear` + purge cache browser/Cloudflare |
 | Orb player ga mau muter lagu | Format harus mp3/m4a/ogg/wav/flac/aac dan ukuran maks 64 MB per file |
@@ -273,6 +273,7 @@ templates/     base-core.blade.php     -> resources/views/templates/base/core.bl
 install.sh            installer tema (assets + template + patch admin + musik + leaderboard + widget)
 quick-install.sh      installer instan: download tag + verifikasi SHA256SUMS + dry-run + rollback
 quick-uninstall.sh    hapus tema dari jarak jauh: tag pin + verifikasi + opsi chat/profile/musik
+fix-admin.sh          bersihin sisa tema di layout /admin (menu widget, orb, route, TrackVisitor)
 admin-patch.sh        pasang/cabut orb di layout admin (`--remove`), aman buat upgrade
 music-install.sh      installer backend musik per akun (controller + route + storage privat)
 music-uninstall.sh    cabut backend musik (file lagu tetap; `--purge-files` hapus permanen)

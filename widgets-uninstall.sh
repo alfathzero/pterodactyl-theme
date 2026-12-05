@@ -20,14 +20,14 @@ rm -rf "$PANEL_DIR/resources/views/admin/widgets"
 
 # 1b. cabut TrackVisitor dari Kernel
 python3 - "$PANEL_DIR/app/Http/Kernel.php" <<'PYEOF'
-import sys
+import re, sys
 p = sys.argv[1]
 try:
     src = open(p).read()
 except OSError:
     sys.exit(0)
-new = src.replace("\nuse Pterodactyl\\Http\\Middleware\\TrackVisitor;", "")
-new = new.replace("\n            TrackVisitor::class,", "")
+new = re.sub(r"\n[ \t]*use Pterodactyl\\Http\\Middleware\\TrackVisitor;", "", src)
+new = re.sub(r"\n[ \t]*TrackVisitor::class,", "", new)
 if new != src:
     open(p, "w").write(new)
     print("[1b] TrackVisitor dicabut dari Kernel")

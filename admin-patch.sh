@@ -33,10 +33,20 @@ if [ "$REMOVE" = "1" ]; then
 import re, sys
 p = sys.argv[1]
 src = open(p).read()
-src = re.sub(r"[ \t]*<!-- THEME-ADMIN-CSS START.*?-->.*?<!-- THEME-ADMIN-CSS END -->\n?", "", src, flags=re.S)
-src = re.sub(r"[ \t]*<!-- THEME-ADMIN-JS START.*?-->.*?<!-- THEME-ADMIN-JS END -->\n?", "", src, flags=re.S)
+patterns = [
+    r"[ \t]*<!-- THEME-ADMIN-CSS START.*?<!-- THEME-ADMIN-CSS END -->\n?",
+    r"[ \t]*<!-- THEME-ADMIN-JS START.*?<!-- THEME-ADMIN-JS END -->\n?",
+    r"[ \t]*<!-- WIDGETS-MENU START.*?<!-- WIDGETS-MENU END -->\n?",
+    r"[ \t]*<li[^>]*>(?:(?!</li>).)*?admin\.widgets(?:(?!</li>).)*?</li>\n?",
+    r"[ \t]*\{\{--\s*orb menu.*?--\}\}\n?",
+    r"[ \t]*<link[^>]*/assets/custom-(?:orb|chat)\.css[^>]*>\n?",
+    r"[ \t]*<script[^>]*/assets/custom-(?:orb|chat)\.js[^>]*></script>\n?",
+    r"[ \t]*<script[^>]*/assets/custom-theme-config\.js[^>]*></script>\n?",
+]
+for pat in patterns:
+    src = re.sub(pat, "", src, flags=re.S)
 open(p, "w").write(src)
-print("[*] Patch orb admin dicabut")
+print("[*] Patch orb admin + menu widget dicabut (termasuk blok lama tanpa marker)")
 PYEOF
   WEBUSER="www-data"; id -u nginx >/dev/null 2>&1 && WEBUSER="nginx"
   sudo -u "$WEBUSER" php "$PANEL_DIR/artisan" view:clear 2>/dev/null || php "$PANEL_DIR/artisan" view:clear 2>/dev/null || true
