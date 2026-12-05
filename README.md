@@ -24,11 +24,11 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.0.3`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.0.4`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 ```bash
 # 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.3/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.4/quick-install.sh -o /tmp/pti.sh
 
 # 2. lihat rencana, tidak mengubah file
 bash /tmp/pti.sh --dry-run
@@ -42,13 +42,13 @@ Link disimpan di `public/assets/custom-theme-config.js` dan dibaca `custom-orb.j
 
 Sekali jalan (non-interaktif):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.3/quick-install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.4/quick-install.sh | sudo bash -s -- --yes
 ```
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.0.3
+--ref REF              tag lain, mis. v1.0.4
 --shop-url URL         link Shop Bot (default link tema)
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
@@ -180,20 +180,34 @@ Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 
 ## 🗑 Uninstall (balik default)
 
+**Kalau dulu install lewat `quick-install.sh`** (tidak punya folder repo), pakai ini:
 ```bash
-cd pterodactyl-theme
-sudo ./chat-uninstall.sh   # hapus Chat Room dulu (opsional)
-sudo ./uninstall.sh        # tema + musik + leaderboard + widget + patch admin
+# lihat rencana dulu
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.4/quick-uninstall.sh -o /tmp/ptu.sh
+bash /tmp/ptu.sh --dry-run
+
+# hapus tema + backend musik/leaderboard/widget/orb admin
+sudo bash /tmp/ptu.sh --yes
+
+# sekalian cabut Chat Room + Foto Profil (tabel chat TIDAK di-drop)
+sudo bash /tmp/ptu.sh --yes --chat --profile
+
+# hapus total: drop tabel chat_* + folder musik
+sudo bash /tmp/ptu.sh --yes --purge-chat --profile --purge-music
 ```
 
+**Kalau punya folder repo:**
+```bash
+cd pterodactyl-theme
+sudo ./chat-uninstall.sh    # hapus Chat Room dulu (opsional)
+sudo ./profile-uninstall.sh # hapus Foto Profil (opsional)
+sudo ./uninstall.sh         # tema + musik + leaderboard + widget + patch admin
+```
 Template asli (yang ke-backup `*.bak-theme` pas install) dibalikin, file tema dihapus. `chat-uninstall.sh` restore `routes/base.php`, buang file backend chat, & (kalau lu mau) drop tabel `chat_*`. File musik **tetap disimpan** — hapus permanen dengan:
-
 ```bash
 sudo ./music-uninstall.sh --purge-files
 ```
-
 Cache leaderboard juga tetap disimpan; hapus dengan `sudo ./leaderboard-uninstall.sh --purge-data`.
-
 Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hapus manual kalau mau bersih total.
 
 ## 🛠 Troubleshooting
@@ -256,6 +270,7 @@ templates/     base-core.blade.php     -> resources/views/templates/base/core.bl
                auth-core.blade.php     -> resources/views/templates/auth/core.blade.php
 install.sh            installer tema (assets + template + patch admin + musik + leaderboard + widget)
 quick-install.sh      installer instan: download tag + verifikasi SHA256SUMS + dry-run + rollback
+quick-uninstall.sh    hapus tema dari jarak jauh: tag pin + verifikasi + opsi chat/profile/musik
 admin-patch.sh        pasang/cabut orb di layout admin (`--remove`), aman buat upgrade
 music-install.sh      installer backend musik per akun (controller + route + storage privat)
 music-uninstall.sh    cabut backend musik (file lagu tetap; `--purge-files` hapus permanen)
