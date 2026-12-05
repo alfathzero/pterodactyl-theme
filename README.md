@@ -58,7 +58,9 @@ Flag:
 
 - Panel di folder lain: `--panel /var/www/panel`. Kalau cuma ada satu panel di `/var/www`, skrip deteksi otomatis.
 - `main` bergerak tiap commit → `--edge` cuma buat tes. Produksi pakai tag.
-- Butuh root, `curl`, `tar`, `sha256sum`, PHP. Minimal panel 1.11 / PHP 8.0.
+- **Panel Pterodactyl harus sudah terpasang & jalan** — skrip ini pasang tema + backend-nya, bukan install panel dari nol.
+- Butuh root, `curl`, `tar`, `sha256sum`, `python3`, `crontab`, PHP. Minimal panel 1.11 / PHP 8.0.
+- `--chat` bikin tabel DB + cron prune; `--profile` butuh `php-gd`. Keduanya opsional.
 - Checksum **tarball** (bukan isi repo) tidak disimpan di repo supaya tidak self-reference; kalau mau, masukkan manual `--sha256 <hash>`.
 
 ---
