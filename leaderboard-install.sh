@@ -26,6 +26,8 @@ echo "[*] Theme : $REPO_DIR"
 BASE="$PANEL_DIR/routes/base.php"
 WEBUSER="www-data"
 id -u nginx >/dev/null 2>&1 && WEBUSER="nginx"
+PHP_BIN="$(command -v php || true)"
+[ -n "$PHP_BIN" ] || { echo "[!] 'php' ga ketemu di PATH."; exit 1; }
 
 # 1. backup route + copy backend + assets
 [ -f "$BASE.bak-leaderboard" ] || cp "$BASE" "$BASE.bak-leaderboard"
@@ -93,15 +95,31 @@ echo "[3/5] Cache dibersihkan + permission"
 
 # 4. collector pertama (biar leaderboard langsung ada isinya)
 echo "[4/5] Ambil data resource pertama kali (bisa 5-30 detik)..."
-sudo -u "$WEBUSER" php "$PANEL_DIR/artisan" leaderboard:collect --concurrency=20 2>&1 | tail -n 3 \
-  || echo "[!] Collector gagal jalan, nanti cron yang coba lagi"
+LB_OUT="$(sudo -u "$WEBUSER" php "$PANEL_DIR/artisan" leaderboard:collect --concurrency=20 2>&1)" || true
+printf '%s\n' "$LB_OUT" | tail -n 3
+LB_FILE="$PANEL_DIR/storage/app/leaderboard.json"
+LB_ONLINE="$(python3 - "$LB_FILE" <<'PY'
+import json, sys
+try:
+    print(int(json.load(open(sys.argv[1])).get('total_online', 0)))
+except Exception:
+    print(0)
+PY
+)"
+if [ "$LB_ONLINE" = "0" ]; then
+  echo "[!] Leaderboard masih 0 online."
+  echo "    Cek Wings/node:"
+  echo "      sudo -u $WEBUSER php $PANEL_DIR/artisan leaderboard:collect -v"
+  echo "      systemctl status wings --no-pager"
+  echo "    Status server kuning + 0 online biasanya node/Wings belum konek ke panel."
+fi
 
 # 5. cron tiap menit
 if [ "${LEADERBOARD_SKIP_CRON:-0}" = "1" ]; then
   echo "[5/5] LEADERBOARD_SKIP_CRON=1 — cron dilewati"
 else
   CRON_TAG="pteroleaderboard (pterodactyl-theme)"
-  CRON_LINE="* * * * * php $PANEL_DIR/artisan leaderboard:collect --concurrency=20 > /dev/null 2>&1"
+  CRON_LINE="* * * * * $PHP_BIN $PANEL_DIR/artisan leaderboard:collect --concurrency=20 > /dev/null 2>&1"
   TMPCT="$(mktemp)"
   crontab -u "$WEBUSER" -l 2>/dev/null | grep -v -e 'pteroleaderboard' -e "$PANEL_DIR/artisan leaderboard:collect" > "$TMPCT" || true
   { cat "$TMPCT"; echo "# $CRON_TAG START"; echo "$CRON_LINE"; echo "# $CRON_TAG END"; } | crontab -u "$WEBUSER" -

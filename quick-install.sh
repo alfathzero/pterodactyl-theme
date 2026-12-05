@@ -28,7 +28,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.0.4"
+DEFAULT_REF="v1.0.5"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -334,6 +334,26 @@ write_shop_config
 
 php "$PANEL/artisan" view:clear >/dev/null 2>&1 || true
 trap - ERR
+
+# health check singkat: leaderboard 0 online = cron/Wings belum sehat
+if [ "$SKIP_LEADERBOARD" = "0" ]; then
+  LB_FILE="$PANEL/storage/app/leaderboard.json"
+  LB_ONLINE="$(python3 - "$LB_FILE" <<'PY'
+import json, sys
+try:
+    print(int(json.load(open(sys.argv[1])).get('total_online', 0)))
+except Exception:
+    print(0)
+PY
+)"
+  if [ "$LB_ONLINE" = "0" ]; then
+    WEBUSER="www-data"; id -u nginx >/dev/null 2>&1 && WEBUSER="nginx"
+    warn "Leaderboard masih 0 server online."
+    warn "  Cek: sudo -u $WEBUSER php $PANEL/artisan leaderboard:collect -v"
+    warn "      systemctl status wings --no-pager"
+    warn "  Status server kuning + 0 online biasanya node/Wings belum konek ke panel."
+  fi
+fi
 
 log ""
 log "[✓] Selesai. Ref: $REF"

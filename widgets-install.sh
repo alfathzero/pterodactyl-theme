@@ -131,15 +131,20 @@ python3 - "$ADMIN_LAYOUT" <<'PYEOF'
 import sys, re
 p = sys.argv[1]
 src = open(p).read()
-if "admin.widgets" in src:
-    print("[4/6] menu sidebar widgets udah ada")
+
+# Buang item lama: versi ber-marker atau versi lama yang masih pakai
+# $isMainAdmin tanpa fallback (penyebab 500 di Pterodactyl vanilla).
+src = re.sub(r"[ \t]*<!-- WIDGETS-MENU START.*?<!-- WIDGETS-MENU END -->\n?", "", src, flags=re.S)
+src = re.sub(r"[ \t]*<li[^>]*>(?:(?!</li>).)*?admin\.widgets(?:(?!</li>).)*?</li>\n?", "", src, flags=re.S)
+
+m = re.search(r"<li[^>]*>\s*<a href=\"\{\{ route\('admin\.index'\) \}\}\">.*?</li>", src, re.S)
+if not m:
+    print("[!] Ga nemu menu Overview — menu widget dilewati (admin tetap aman)")
 else:
-    m = re.search(r"<li[^>]*>\s*<a href=\"\{\{ route\('admin\.index'\) \}\}\">.*?</li>", src, re.S)
-    if not m:
-        sys.exit("[!] Ga nemu menu Overview di admin.blade.php")
     item = m.group(0) + """
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.widgets') ?: 'active' }}">
-                            @if ($isMainAdmin)
+                        <!-- WIDGETS-MENU START (pterodactyl-theme) -->
+                        <li class="{{ (Route::currentRouteName() === 'admin.widgets' || str_starts_with((string) Route::currentRouteName(), 'admin.widgets.')) ? 'active' : '' }}">
+                            @if (($isMainAdmin ?? false) || (auth()->check() && auth()->user()->root_admin))
                                 <a href="{{ route('admin.widgets') }}">
                                     <i class="fa fa-bullhorn"></i> <span>Widget &amp; Pengumuman</span>
                                 </a>
@@ -149,9 +154,11 @@ else:
                                     <i class="fa fa-lock menu-lock-icon"></i>
                                 </span>
                             @endif
-                        </li>"""
-    open(p, "w").write(src[:m.start()] + item + src[m.end():])
-    print("[4/6] menu sidebar widgets disisipin")
+                        </li>
+                        <!-- WIDGETS-MENU END -->"""
+    src = src[:m.start()] + item + src[m.end():]
+    print("[4/6] menu sidebar widgets disisipin/diperbarui")
+open(p, "w").write(src)
 PYEOF
 
 # 5. tag asset widget di layout utama (idempotent)

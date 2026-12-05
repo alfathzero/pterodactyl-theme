@@ -52,7 +52,8 @@ strip_block(admin_routes, "/* WIDGETS START", "/* WIDGETS END */")
 
 try:
     src = open(admin_layout).read()
-    new = re.sub(r"\s*<li[^>]*>\s*(?:<a href=\"\{\{ route\('admin\.widgets'\) \}\}\">|@if \(\$isMainAdmin\)\s*<a href=\"\{\{ route\('admin\.widgets'\) \}\}\">).*?</li>", "", src, flags=re.S)
+    new = re.sub(r"\s*<!-- WIDGETS-MENU START.*?<!-- WIDGETS-MENU END -->", "", src, flags=re.S)
+    new = re.sub(r"\s*<li[^>]*>(?:(?!</li>).)*?admin\.widgets(?:(?!</li>).)*?</li>", "", new, flags=re.S)
     if new != src:
         open(admin_layout, "w").write(new)
 except OSError:
