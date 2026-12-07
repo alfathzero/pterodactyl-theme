@@ -117,7 +117,7 @@ class WidgetController extends Controller
 
         // Pengaman: entry cache basi ber-TTL panjang ga boleh di-serve.
         $fetched = (int) ($payload['fetched_at'] ?? 0);
-        if ($fetched === 0 || (time() - $fetched) > (int) (self::VPS_TTL * 1.5)) {
+        if ($fetched === 0 || $fetched > time() + 5 || (time() - $fetched) > (int) (self::VPS_TTL * 1.5)) {
             $fresh = $this->collectVps();
             if (is_array($fresh)) {
                 $payload = $fresh;
@@ -203,19 +203,22 @@ class WidgetController extends Controller
             $redis = Redis::connection();
             $prevRaw = $redis->get('vps:cpusample');
             $prev = $prevRaw ? json_decode($prevRaw, true) : null;
-            if (is_array($prev) && $now - (int) ($prev['t'] ?? 0) >= 2) {
+            $age = is_array($prev) ? $now - (int) ($prev['t'] ?? 0) : null;
+            if ($age !== null && $age >= 2 && $age <= 300) {
                 $dt = $total - (float) ($prev['total'] ?? 0);
                 $di = $idle - (float) ($prev['idle'] ?? 0);
                 if ($dt > 0) {
                     $pct = round(100 * (1 - $di / $dt), 1);
                     $pct = max(0, min(100, $pct));
                 } else {
-                    $pct = $prev['pct'] ?? null;
+                    $pct = isset($prev['pct']) && $prev['pct'] !== null ? $prev['pct'] : null;
                 }
-            } elseif (is_array($prev)) {
+            } elseif ($age !== null && $age >= 0 && $age < 2) {
                 // interval terlalu pendek — pakai angka terakhir
                 $pct = $prev['pct'] ?? null;
             }
+            // age < 0 (sampel masa depan) atau > 300 (basi): buang, hitung ulang
+            // dari sampel berikutnya. Jangan pakai baseline jam yang salah.
             $redis->setex('vps:cpusample', 3600, json_encode(['t' => $now, 'total' => $total, 'idle' => $idle, 'pct' => $pct]));
         } catch (\Throwable $e) {
             // Redis mati: CPU % tetap dihitung dari delta berikutnya.
@@ -325,7 +328,10 @@ class WidgetController extends Controller
         }
         $vals = array_map(function ($p) use ($key) {
             return (float) ($p[$key] ?? 0);
-        }, array_slice($data, -120));
+        }, array_slice(array_values(array_filter($data, function ($p) {
+            // titik dari jam yang salah (masa depan) dibuang biar grafik ga flat
+            return (int) ($p['t'] ?? 0) <= time() + 5;
+        })), -120));
 
         return array_values($vals);
     }
@@ -342,6 +348,13 @@ class WidgetController extends Controller
                 }
             }
             $last = $data ? (int) ($data[count($data) - 1]['t'] ?? 0) : 0;
+            // jam mundur (sampel "masa depan") bisa bikin append ke-blok selamanya
+            if ($last > $now + 5) {
+                $data = array_values(array_filter($data, function ($p) use ($now) {
+                    return (int) ($p['t'] ?? 0) <= $now + 5;
+                }));
+                $last = $data ? (int) ($data[count($data) - 1]['t'] ?? 0) : 0;
+            }
             if ($now - $last < 15) {
                 return;
             }
