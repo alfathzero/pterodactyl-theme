@@ -4,13 +4,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.0/quick-uninstall.sh -o /tmp/ptu.sh
+#pterodactyl-theme/v1.1.1/quick-uninstall.sh -o /tmp/ptu.sh
 #    bash /tmp/ptu.sh --dry-run
 #    sudo bash /tmp/ptu.sh --yes
 #
 #  Flag:
 #    --panel DIR       lokasi panel (default /var/www/pterodactyl)
-#    --ref REF         tag yang dipakai (default v1.1.0)
+#    --ref REF         tag yang dipakai (default v1.1.1)
 #    --edge            pakai branch main
 #    --chat            sekalian cabut Chat Room (tabel chat_* ditanya lagi)
 #    --purge-chat      cabut Chat Room + DROP tabel chat_* (pesan hilang)
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.0"
+DEFAULT_REF="v1.1.1"
 DEFAULT_PANEL="/var/www/pterodactyl"
 
 REF="$DEFAULT_REF"
@@ -46,7 +46,7 @@ usage() {
 quick-uninstall.sh — hapus pterodactyl-theme
 
   --panel DIR       lokasi panel (default /var/www/pterodactyl)
-  --ref REF         tag yang dipakai (default v1.1.0)
+  --ref REF         tag yang dipakai (default v1.1.1)
   --edge            pakai branch main
   --chat            cabut Chat Room (tabel ditanya lagi)
   --purge-chat      cabut Chat Room + drop tabel chat_*

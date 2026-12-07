@@ -5,13 +5,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.0/quick-install.sh -o /tmp/pti.sh
+#pterodactyl-theme/v1.1.1/quick-install.sh -o /tmp/pti.sh
 #    bash /tmp/pti.sh --dry-run
 #    sudo bash /tmp/pti.sh --yes
 #
 #  Flag:
 #    --panel DIR        lokasi panel (default /var/www/pterodactyl)
-#    --ref REF          tag/commit yang dipakai (default v1.1.0)
+#    --ref REF          tag/commit yang dipakai (default v1.1.1)
 #    --edge             pakai branch main (tanpa jaminan stabil)
 #    --sha256 HASH      cek sha256 tarball manual (opsional)
 #    --no-verify        lewati verifikasi SHA256SUMS
@@ -30,7 +30,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.0"
+DEFAULT_REF="v1.1.1"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -68,7 +68,7 @@ usage() {
 quick-install.sh — installer instan pterodactyl-theme
 
   --panel DIR        lokasi panel (default /var/www/pterodactyl)
-  --ref REF          tag yang dipakai (default v1.1.0)
+  --ref REF          tag yang dipakai (default v1.1.1)
   --shop-url URL     link Shop Bot (default link tema)
   --edge             pakai branch main (tanpa jaminan stabil)
   --sha256 HASH      cek sha256 tarball manual

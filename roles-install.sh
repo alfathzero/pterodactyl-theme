@@ -554,34 +554,45 @@ if 'PanelRoleGate::beforeDelete' not in src:
 p, src = read('app/Http/Controllers/Admin/Servers/CreateServerController.php')
 if src is not None and 'PanelRoleGate::beforeServerCreate' not in src:
     anchor = '$server = $this->creationService->handle($data);'
-    if anchor not in src:
-        sys.exit('[x] gagal patch CreateServerController.php')
     add = "\\Pterodactyl\\Support\\PanelRoleGate::beforeServerCreate($data);\n        "
-    save(p, src, src.replace(anchor, add + anchor, 1))
-    changes.append('CreateServerController.php')
+    if anchor in src:
+        save(p, src, src.replace(anchor, add + anchor, 1))
+        changes.append('CreateServerController.php')
+    else:
+        m = re.search(r'(public function store\s*\([^)]*\)[^{]*\{[\s\S]*?\$data\s*=\s*[^\n]+;)', src)
+        if m:
+            save(p, src, src[:m.end()] + "\n        " + add + src[m.end():])
+            changes.append('CreateServerController.php(fallback)')
+        else:
+            print('[!] lewat: gate create server tidak cocok', file=sys.stderr)
+            changes.append('CreateServerController.php(skip)')
 
 # 7c. Server details: non-main tidak boleh pindah owner
 p, src = read('app/Http/Controllers/Admin/ServersController.php')
 if src is not None and 'PanelRoleGate::beforeServerUpdate' not in src:
-    anchor = '$this->detailsModificationService->handle($server, $request->normalize(['
-    if anchor not in src:
-        sys.exit('[x] gagal patch ServersController.php (details)')
-    add = ("if ($request->filled('owner_id') && "
-           "(int) $request->input('owner_id') !== (int) $server->owner_id) {\n"
-           "            \\Pterodactyl\\Support\\PanelRoleGate::beforeServerUpdate($request->only('owner_id'));\n"
-           "        }\n        ")
-    save(p, src, src.replace(anchor, add + anchor, 1))
-    changes.append('ServersController.php(details)')
+    block = ("\n        if ($request->filled('owner_id') && "
+             "(int) $request->input('owner_id') !== (int) $server->owner_id) {\n"
+             "            \\Pterodactyl\\Support\\PanelRoleGate::beforeServerUpdate($request->only('owner_id'));\n"
+             "        }")
+    m = re.search(r'(public function setDetails\s*\([^)]*\)[^{]*\{)', src)
+    if m:
+        save(p, src, src[:m.end()] + block + src[m.end():])
+        changes.append('ServersController.php(details)')
+    else:
+        print('[!] lewat: gate pindah owner server tidak cocok', file=sys.stderr)
+        changes.append('ServersController.php(details-skip)')
 
 # 7d. Transfer server: main only
 p, src = read('app/Http/Controllers/Admin/Servers/ServerTransferController.php')
 if src is not None and 'PanelRoleGate::beforeServerTransfer' not in src:
-    anchor = '$this->authorizeAdminServer($request->user(), $server);'
-    if anchor not in src:
-        sys.exit('[x] gagal patch ServerTransferController.php')
-    add = anchor + '\n        \\Pterodactyl\\Support\\PanelRoleGate::beforeServerTransfer();'
-    save(p, src, src.replace(anchor, add, 1))
-    changes.append('ServerTransferController.php')
+    add = "\n        \\Pterodactyl\\Support\\PanelRoleGate::beforeServerTransfer();"
+    m = re.search(r'(public function transfer\s*\([^)]*\)[^{]*\{)', src)
+    if m:
+        save(p, src, src[:m.end()] + add + src[m.end():])
+        changes.append('ServerTransferController.php')
+    else:
+        print('[!] lewat: gate transfer server tidak cocok', file=sys.stderr)
+        changes.append('ServerTransferController.php(skip)')
 
 # 8. config/pterodactyl.php: owner id dari env, tanpa default angka
 p, src = read('config/pterodactyl.php')
