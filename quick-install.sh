@@ -5,13 +5,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.0.0/quick-install.sh -o /tmp/pti.sh
+#pterodactyl-theme/v1.1.0/quick-install.sh -o /tmp/pti.sh
 #    bash /tmp/pti.sh --dry-run
 #    sudo bash /tmp/pti.sh --yes
 #
 #  Flag:
 #    --panel DIR        lokasi panel (default /var/www/pterodactyl)
-#    --ref REF          tag/commit yang dipakai (default v1.0.0)
+#    --ref REF          tag/commit yang dipakai (default v1.1.0)
 #    --edge             pakai branch main (tanpa jaminan stabil)
 #    --sha256 HASH      cek sha256 tarball manual (opsional)
 #    --no-verify        lewati verifikasi SHA256SUMS
@@ -20,6 +20,8 @@
 #    --skip-music --skip-leaderboard --skip-widgets
 #    --chat             pasang Chat Room setelah tema
 #    --profile          pasang Foto Profil setelah tema
+#    --roles            pasang Panel Roles + isolasi (wajib --main-admin-id)
+#    --main-admin-id N  ID user Owner Panel / Admin Utama
 #    --help
 #
 #  Aman: kalau install gagal di tengah, file panel yang tersentuh
@@ -28,7 +30,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.0.8"
+DEFAULT_REF="v1.1.0"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -41,6 +43,8 @@ NO_VERIFY=0
 SHA256_EXPECT=""
 DO_CHAT=0
 DO_PROFILE=0
+DO_ROLES=0
+MAIN_ADMIN_ID=""
 SKIP_MUSIC="${SKIP_MUSIC:-0}"
 SKIP_LEADERBOARD="${SKIP_LEADERBOARD:-0}"
 SKIP_WIDGETS="${SKIP_WIDGETS:-0}"
@@ -64,7 +68,7 @@ usage() {
 quick-install.sh — installer instan pterodactyl-theme
 
   --panel DIR        lokasi panel (default /var/www/pterodactyl)
-  --ref REF          tag yang dipakai (default v1.0.2)
+  --ref REF          tag yang dipakai (default v1.1.0)
   --shop-url URL     link Shop Bot (default link tema)
   --edge             pakai branch main (tanpa jaminan stabil)
   --sha256 HASH      cek sha256 tarball manual
@@ -74,6 +78,8 @@ quick-install.sh — installer instan pterodactyl-theme
   --skip-music --skip-leaderboard --skip-widgets
   --chat             pasang Chat Room setelah tema
   --profile          pasang Foto Profil setelah tema
+  --roles            pasang Panel Roles + isolasi (wajib --main-admin-id)
+  --main-admin-id N  ID user Owner Panel / Admin Utama
 EOF
 }
 
@@ -92,6 +98,9 @@ while [ $# -gt 0 ]; do
     --skip-widgets) SKIP_WIDGETS=1 ;;
     --chat) DO_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
+    --roles) DO_ROLES=1 ;;
+    --main-admin-id) shift; [ $# -gt 0 ] || die "--main-admin-id butuh nilai"; MAIN_ADMIN_ID="$1" ;;
+    --main-admin-id=*) MAIN_ADMIN_ID="${1#*=}" ;;
     --help|-h) usage; exit 0 ;;
     *) die "flag tidak dikenal: $1 (pakai --help)" ;;
   esac
@@ -111,6 +120,14 @@ if [ ! -f "$PANEL/artisan" ]; then
 fi
 [ -f "$PANEL/artisan" ] || die "$PANEL bukan folder panel Pterodactyl"
 PANEL="$(cd "$PANEL" && pwd)"
+
+if [ "$DO_ROLES" = "1" ]; then
+  [ -n "$MAIN_ADMIN_ID" ] || die "--roles butuh --main-admin-id N (ID user Owner Panel). Tidak ada default."
+  case "$MAIN_ADMIN_ID" in
+    ''|*[!0-9]*) die "--main-admin-id harus angka (ID user)." ;;
+  esac
+  [ "$MAIN_ADMIN_ID" -gt 0 ] || die "--main-admin-id harus lebih besar dari 0."
+fi
 
 # ---------- link Shop Bot: flag > config lama > default ----------
 CFG_REL="public/assets/custom-theme-config.js"
@@ -330,6 +347,10 @@ fi
 if [ "$DO_PROFILE" = "1" ]; then
   ( cd "$SRC" && bash ./profile-install.sh )
 fi
+if [ "$DO_ROLES" = "1" ]; then
+  log "[*] Pasang Panel Roles (Owner ID: $MAIN_ADMIN_ID)..."
+  ( cd "$SRC" && bash ./roles-install.sh --yes --main-admin-id "$MAIN_ADMIN_ID" )
+fi
 write_shop_config
 
 php "$PANEL/artisan" view:clear >/dev/null 2>&1 || true
@@ -365,6 +386,11 @@ fi
 log ""
 log "[✓] Selesai. Ref: $REF"
 log "    Shop Bot: $SHOP_URL"
+if [ "$DO_ROLES" = "1" ]; then
+  log "    Panel Roles: aktif (Owner ID $MAIN_ADMIN_ID)"
+else
+  log "    Panel Roles: tidak dipasang (pakai --roles --main-admin-id N)"
+fi
 log "    Asset baru: $(ls "$PANEL/public/assets" | grep -c '^custom-' ) file custom-*"
 log "    Hard refresh browser (Ctrl+Shift+R) atau Incognito."
 log "    Kalau pakai Cloudflare: Purge Cache sekali."

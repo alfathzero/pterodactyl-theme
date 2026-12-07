@@ -14,6 +14,7 @@ Dibuat buat **alfa-marketdua-officialss.alfamarket2.my.id** — bebas dipakai ul
 | 🧩 Widget Dashboard | 4 kartu glass di atas daftar server: **🌐 Status Jaringan** (total/online/offline + sparkline 60 menit), **🖥️ Server Saya** (status online + klik ke console, list bisa di-scroll), **📊 Kuota Resource** (RAM/disk terpakai; kalau limit 0 tampil badge "Unlimited" tanpa bar penuh), **👥 Traffic Pengunjung** (pengunjung online 5 menit terakhir, pengunjung hari ini, jumlah kunjungan, pengunjung 7 hari, sparkline 24 jam). Plus **island pengumuman/promo** ala pil iPhone yang bisa diatur dari `/admin` → Widget & Pengumuman: tap buat buka detail, tombol **X** buat hapus pengumuman buat user itu, tampil di **dashboard dan semua halaman server** (console, files, dll), lengkap dengan **notifikasi browser** (user diminta izin; notif muncul sekali per pengumuman, klik notif fokus ke panel + buka island) |
 | 🧑 Foto Profil | Setiap user (biasa + admin) bisa **upload foto profil** dari halaman `/account`. Foto di-crop otomatis jadi kotak 256×256, muncul di **chat room** (avatar bulat per pesan) dan **navbar** (ganti ikon akun). Format jpg/png/webp/gif, maks 2 MB. Disimpan privat di `storage/app/private/avatars/`. Butuh `profile-install.sh` (nyentuh migration + route + User model) |
 | 🏆 Leaderboard | Ikon trophy di navbar dashboard → modal **Top 10/20 server** berdasarkan pemakaian **CPU / RAM / Disk** live. Global semua server panel, server offline disembunyikan, auto-refresh 10 detik. Data dikumpulkan background tiap menit lewat `leaderboard:collect` |
+| 👥 Panel Roles | **Opt-in** lewat `--roles --main-admin-id N`. 3 level admin (**Admin Panel / Partner Panel / Owner Panel**) + isolasi user & server: admin non-utama cuma lihat akun/server miliknya + buatannya. Admin Utama pegang semua akses. Butuh `roles-install.sh` |
 | 🎧 Orb Menu | Satu orb melayang pojok kanan bawah (tap → mekar 4 bola): **💬 Chat Room**, **🛍️ Shop Bot** (`@Auto_Order_By_Alfa_bot`, ikon pakai foto profil bot), **✈️ Developer Telegram** (link + nama dev), **🎵 Musik**. Orb muncul di semua halaman panel **termasuk `/admin`**. Player musik: play/pause, stop, next/prev, bar progress bisa di-seek. **Playlist per akun** (bukan global): tiap akun cuma lihat lagu yang dia upload sendiri, tetap sinkron lintas device. Upload/hapus dari orb, file privat di `storage/app/music`, kuota 25 lagu / 300 MB per akun |
 | 💬 Chat Room | Chat global pake identitas akun. **Semua user login bisa kirim pesan** (maks 2000 karakter, rate limit 40/menit). Admin bisa hapus pesan & mute user (username + avatar + badge ADMIN). Polling 2.5 detik, emoji reaksi (6), **@mention** autocomplete, hapus pesan (diri/admin), **mute user** (10m/1j/24j, admin only), online count, anti-spam & rate-limit, XSS-safe. **Notifikasi browser** (tab background) + suara + badge unread. **Auto-prune: pesan >24 jam kehapus otomatis** (cron, bisa diatur `--hours=`). Butuh `chat-install.sh` (nyentuh app code + DB) |
 | 📁 Files & halaman lain | Background gradient gelap, nav glass, tombol membulat + hover lift, baris file ngaca halus, animasi masuk berjenjang, highlight table |
@@ -24,11 +25,11 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.0.8`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.1.0`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 ```bash
 # 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.8/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.0/quick-install.sh -o /tmp/pti.sh
 
 # 2. lihat rencana, tidak mengubah file
 bash /tmp/pti.sh --dry-run
@@ -42,13 +43,13 @@ Link disimpan di `public/assets/custom-theme-config.js` dan dibaca `custom-orb.j
 
 Sekali jalan (non-interaktif):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.8/quick-install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.0/quick-install.sh | sudo bash -s -- --yes
 ```
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.0.8
+--ref REF              tag lain, mis. v1.1.0
 --shop-url URL         link Shop Bot (default link tema)
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
@@ -58,6 +59,8 @@ Flag:
 --skip-music --skip-leaderboard --skip-widgets
 --chat                 pasang Chat Room setelah tema
 --profile              pasang Foto Profil setelah tema
+--roles                pasang Panel Roles + isolasi user/server (wajib --main-admin-id)
+--main-admin-id N      ID user Owner Panel / Admin Utama (wajib kalau --roles)
 ```
 
 - Panel di folder lain: `--panel /var/www/panel`. Kalau cuma ada satu panel di `/var/www`, skrip deteksi otomatis.
@@ -68,6 +71,28 @@ Flag:
 - Checksum **tarball** (bukan isi repo) tidak disimpan di repo supaya tidak self-reference; kalau mau, masukkan manual `--sha256 <hash>`.
 
 ---
+
+## 👥 Panel Roles (opsional)
+```bash
+# satu kali, non-interaktif
+sudo bash /tmp/pti.sh --yes --roles --main-admin-id 6
+```
+- `--main-admin-id N` **wajib**. Tidak ada default. Isi ID user yang jadi **Owner Panel / Admin Utama**.
+- Installer mengeset user itu `root_admin=1`, role Owner Panel, dan menyimpan `PANEL_MAIN_ADMIN_ID=N` di `.env`.
+- Level panel:
+  | Level | Nama | Hak |
+  |---|---|---|
+  | 1 | Admin Panel | Kelola user + server milik sendiri dan user buatannya. Tidak bisa bikin admin, buka `/admin/roles`, atau sentuh nodes/nests/locations/databases/settings/mounts/API panel. |
+  | 2 | Partner Panel | Level 1 + boleh membuat/mengelola admin Level 1 lewat form user. |
+  | 3 | Owner Panel | Level 2 + boleh buka `/admin/roles`, assign/remove role Level 1–2. |
+  | — | Admin Utama | Semua akses + kelola role non-system + proteksi tidak bisa dihapus/diturunkan/dipindah role. |
+- **Isolasi wajib aktif**, tidak ada opsi mematikan. Admin lama (non-utama) otomatis hanya melihat user/server miliknya + buatannya.
+- Application API (`/api/application/*`) diblok untuk semua non-utama. Client API (`/api/client/*`) tetap jalan.
+- Role system Level 1–3 tidak bisa diedit/dihapus. Role custom bisa dibuat Admin Utama.
+- **Backup database dulu.** Installer mengubah `users` (kolom role/creator), menambah tabel `panel_roles`, dan menyentuh banyak controller admin.
+- Panel dengan mod Sano: installer menetralkan guard main-admin Sano yang dobel dan menyimpan backup `*.bak-roles`. Uninstall mengembalikannya.
+- Habis upgrade panel Pterodactyl, jalankan ulang: `sudo ./roles-install.sh --yes --main-admin-id <ID>` (atau quick-install dengan `--roles`).
+- Uninstall: `sudo ./roles-uninstall.sh --yes` (file kembali, data role tetap). Hapus total: `--purge-roles`.
 
 ## 📖 Tutorial pasang di VPS lain (perlahan, step-by-step)
 
@@ -175,6 +200,7 @@ sudo ./chat-install.sh     # kalau pakai Chat Room
 Atau lewat quick-install (tag baru): unduh ulang skrip dari tag terbaru, lalu `sudo bash /tmp/pti.sh --yes --ref <tag-baru>`.
 
 > `chat-install.sh`, `music-install.sh`, `leaderboard-install.sh`, dan `widgets-install.sh` idempotent — aman dijalankan ulang, dan WAJIB dijalankan lagi **setelah upgrade panel** (upgrade panel nimpa `routes/base.php`, bikin route chat/musik/leaderboard ilang → 404). `install.sh` sudah otomatis memanggil music + leaderboard + widget; kalau mau ulang backend tertentu: `sudo ./music-install.sh` / `sudo ./leaderboard-install.sh` / `sudo ./widgets-install.sh`.
+> Kalau pakai **Panel Roles**, jalankan juga `sudo ./roles-install.sh --yes --main-admin-id <ID>` setelah upgrade panel (file inti bisa tertimpa). Aman diulang.
 
 Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 
@@ -183,7 +209,7 @@ Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 **Kalau dulu install lewat `quick-install.sh`** (tidak punya folder repo), pakai ini:
 ```bash
 # lihat rencana dulu
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.8/quick-uninstall.sh -o /tmp/ptu.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.0/quick-uninstall.sh -o /tmp/ptu.sh
 bash /tmp/ptu.sh --dry-run
 
 # hapus tema + backend musik/leaderboard/widget/orb admin
@@ -194,6 +220,8 @@ sudo bash /tmp/ptu.sh --yes --chat --profile
 
 # hapus total: drop tabel chat_* + folder musik
 sudo bash /tmp/ptu.sh --yes --purge-chat --profile --purge-music
+# kalau dulu pasang Panel Roles: cabut + hapus data role
+sudo bash /tmp/ptu.sh --yes --roles --purge-roles
 ```
 
 **Kalau punya folder repo:**
@@ -201,6 +229,8 @@ sudo bash /tmp/ptu.sh --yes --purge-chat --profile --purge-music
 cd pterodactyl-theme
 sudo ./chat-uninstall.sh    # hapus Chat Room dulu (opsional)
 sudo ./profile-uninstall.sh # hapus Foto Profil (opsional)
+sudo ./roles-uninstall.sh --yes               # cabut Panel Roles, data role tetap
+sudo ./roles-uninstall.sh --yes --purge-roles # hapus total tabel/kolom role
 sudo ./uninstall.sh         # tema + musik + leaderboard + widget + patch admin
 ```
 Template asli (yang ke-backup `*.bak-theme` pas install) dibalikin, file tema dihapus. `chat-uninstall.sh` restore `routes/base.php`, buang file backend chat, & (kalau lu mau) drop tabel `chat_*`. File musik **tetap disimpan** — hapus permanen dengan:
@@ -215,7 +245,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Masalah | Solusi |
 |---|---|
 | `[!] Panel ga ketemu` | Jalanin pakai `PANEL_DIR=/lokasi/panel sudo -E ./install.sh` |
-| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.0.8/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
+| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.0/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
 | Server status kuning + leaderboard 0 online | Bukan tema. Wings/node belum konek ke panel. Cek `sudo -u www-data php artisan leaderboard:collect -v`, `crontab -u www-data -l`, `systemctl status cron`, `systemctl status wings --no-pager`. Kalau collector bilang gagal ke Wings: cek FQDN node, port, token, firewall, SSL |
 | Tema muncul separo / lama | Cache view: `sudo -u www-data php artisan view:clear` + purge cache browser/Cloudflare |
 | Orb player ga mau muter lagu | Format harus mp3/m4a/ogg/wav/flac/aac dan ukuran maks 64 MB per file |
@@ -231,7 +261,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Leaderboard 404 setelah upgrade panel | `sudo ./leaderboard-install.sh` lagi (route + cron ke-timpa upgrade) |
 | Widget dashboard ga muncul | `sudo ./widgets-install.sh` lagi habis upgrade panel, lalu hard refresh. Cek endpoint: `/widgets/data` harus balikin JSON |
 | Widget "Nunggu history collector" | Collector belum jalan 2x. Tunggu 1–2 menit atau tes `sudo -u www-data php artisan leaderboard:collect` |
-| VPS Real-Time beku / garis grafik flat di bawah | Jam VPS sempat maju lalu dikoreksi (reboot/NTP), jadi titik history terakhir "masa depan" dan cache nyangkut. v1.0.8+ auto-buang titik itu. Fix manual: `timedatectl set-ntp true`, hapus `storage/app/vps-history.json`, lalu `redis-cli --scan --pattern "widgets:vps" \| xargs -r redis-cli del` |
+| VPS Real-Time beku / garis grafik flat di bawah | Jam VPS sempat maju lalu dikoreksi (reboot/NTP), jadi titik history terakhir "masa depan" dan cache nyangkut. v1.1.0+ auto-buang titik itu. Fix manual: `timedatectl set-ntp true`, hapus `storage/app/vps-history.json`, lalu `redis-cli --scan --pattern "widgets:vps" \| xargs -r redis-cli del` |
 | Foto profil ga bisa diupload | Cek `php-gd` terpasang (`php -m \| grep gd`). Maks 2 MB, format jpg/png/webp/gif. Jalankan `sudo ./profile-install.sh` lagi kalau habis upgrade panel |
 | Status Jaringan 0 online padahal server jalan | Collector gagal ambil data Wings. Cek cron `leaderboard:collect` / jalanin manual. Collector sekarang nggak nimpa data lama kalau semua request Wings gagal |
 | Traffic pengunjung selalu 0 | Pastiin `CACHE_DRIVER=redis` dan Redis jalan. Cek `redis-cli ping`. Middleware `TrackVisitor` harus terdaftar di `app/Http/Kernel.php` (jalanin ulang `widgets-install.sh` kalau habis upgrade panel) |
@@ -275,6 +305,9 @@ templates/     base-core.blade.php     -> resources/views/templates/base/core.bl
 install.sh            installer tema (assets + template + patch admin + musik + leaderboard + widget)
 quick-install.sh      installer instan: download tag + verifikasi SHA256SUMS + dry-run + rollback
 quick-uninstall.sh    hapus tema dari jarak jauh: tag pin + verifikasi + opsi chat/profile/musik
+roles-install.sh      pasang Panel Roles + isolasi user/server (opt-in, wajib --main-admin-id)
+roles-uninstall.sh    cabut Panel Roles (data tetap; --purge-roles drop tabel/kolom)
+roles/                modul clean-room: trait isolasi, PanelRoleGate, AdminRoleGuard, RoleController, view, migration
 fix-admin.sh          bersihin sisa tema di layout /admin (menu widget, orb, route, TrackVisitor)
 admin-patch.sh        pasang/cabut orb di layout admin (`--remove`), aman buat upgrade
 music-install.sh      installer backend musik per akun (controller + route + storage privat)

@@ -4,13 +4,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.0.4/quick-uninstall.sh -o /tmp/ptu.sh
+#pterodactyl-theme/v1.1.0/quick-uninstall.sh -o /tmp/ptu.sh
 #    bash /tmp/ptu.sh --dry-run
 #    sudo bash /tmp/ptu.sh --yes
 #
 #  Flag:
 #    --panel DIR       lokasi panel (default /var/www/pterodactyl)
-#    --ref REF         tag yang dipakai (default v1.0.4)
+#    --ref REF         tag yang dipakai (default v1.1.0)
 #    --edge            pakai branch main
 #    --chat            sekalian cabut Chat Room (tabel chat_* ditanya lagi)
 #    --purge-chat      cabut Chat Room + DROP tabel chat_* (pesan hilang)
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.0.8"
+DEFAULT_REF="v1.1.0"
 DEFAULT_PANEL="/var/www/pterodactyl"
 
 REF="$DEFAULT_REF"
@@ -34,6 +34,8 @@ DO_CHAT=0
 PURGE_CHAT=0
 DO_PROFILE=0
 PURGE_MUSIC=0
+DO_ROLES=0
+PURGE_ROLES=0
 
 log()  { printf '%s\n' "$*"; }
 warn() { printf '[!] %s\n' "$*" >&2; }
@@ -44,11 +46,13 @@ usage() {
 quick-uninstall.sh — hapus pterodactyl-theme
 
   --panel DIR       lokasi panel (default /var/www/pterodactyl)
-  --ref REF         tag yang dipakai (default v1.0.4)
+  --ref REF         tag yang dipakai (default v1.1.0)
   --edge            pakai branch main
   --chat            cabut Chat Room (tabel ditanya lagi)
   --purge-chat      cabut Chat Room + drop tabel chat_*
   --profile         cabut Foto Profil
+  --roles           cabut Panel Roles + isolasi (data disimpan)
+  --purge-roles     cabut roles + DROP tabel/kolom buatan installer
   --purge-music     hapus folder storage/app/music
   --dry-run         cuma tampilkan rencana
   --yes             non-interaktif
@@ -63,6 +67,8 @@ while [ $# -gt 0 ]; do
     --chat) DO_CHAT=1 ;;
     --purge-chat) DO_CHAT=1; PURGE_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
+    --roles) DO_ROLES=1 ;;
+    --purge-roles) DO_ROLES=1; PURGE_ROLES=1 ;;
     --purge-music) PURGE_MUSIC=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --yes|-y) ASSUME_YES=1 ;;
@@ -136,6 +142,7 @@ log "  - backend musik, leaderboard, widget, orb admin"
 log "  - Chat Room    : $([ "$DO_CHAT" = "1" ] && echo "cabut (drop tabel: $([ "$PURGE_CHAT" = "1" ] && echo ya || echo tidak))" || echo 'dibiarkan')"
 log "  - Foto Profil  : $([ "$DO_PROFILE" = "1" ] && echo cabut || echo 'dibiarkan')"
 log "  - File musik   : $([ "$PURGE_MUSIC" = "1" ] && echo 'HAPUS permanen' || echo 'disimpan')"
+log "  - Panel Roles  : $([ "$DO_ROLES" = "1" ] && echo 'cabut' || echo 'dibiarkan')$([ "$PURGE_ROLES" = "1" ] && echo ' + DROP data' || echo '')"
 
 if [ "$DRY_RUN" = "1" ]; then
   log "DRY-RUN selesai. Tidak ada file yang diubah."
@@ -155,6 +162,14 @@ fi
 export PANEL_DIR="$PANEL"
 cd "$SRC"
 
+if [ "$DO_ROLES" = "1" ] && [ -f ./roles-uninstall.sh ]; then
+  log "[*] Cabut Panel Roles..."
+  if [ "$PURGE_ROLES" = "1" ]; then
+    bash ./roles-uninstall.sh --yes --purge-roles
+  else
+    bash ./roles-uninstall.sh --yes
+  fi
+fi
 log "[*] Cabut tema utama..."
 bash ./uninstall.sh
 
