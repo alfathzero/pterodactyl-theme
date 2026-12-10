@@ -94,6 +94,25 @@ sudo bash /tmp/pti.sh --yes --roles --main-admin-id 6
 - Habis upgrade panel Pterodactyl, jalankan ulang: `sudo ./roles-install.sh --yes --main-admin-id <ID>` (atau quick-install dengan `--roles`).
 - Uninstall: `sudo ./roles-uninstall.sh --yes` (file kembali, data role tetap). Hapus total: `--purge-roles`.
 
+## 🔒 Maintenance Mode (opsional)
+```bash
+# pasang (default NONAKTIF, panel tetap jalan)
+sudo ./maintenance-install.sh
+
+# nyalakan / matikan / cek status
+sudo ./maintenance.sh on --title "Upgrade Panel" --message "Sedang upgrade." --progress 60 --eta "30 menit"
+sudo ./maintenance.sh off
+sudo ./maintenance.sh status
+```
+- Saat aktif: **semua** halaman web (`/auth/login`, `/dashboard`, `/admin`, `/account`, console, files) dan **API panel** (`/api/application`, `/api/client`) kena halaman maintenance `503`.
+- `/api/remote` (**Wings**) tidak pernah diblok. Server tetap online.
+- Login normal terkunci. Halaman maintenance punya tombol **Admin** kecil untuk login admin bypass.
+- Admin bypass default: ID `6` (dari `config/pterodactyl.php`). Bisa diubah di halaman setting.
+- Setting lengkap: `https://panel-kamu/maintenance/admin` (judul, pesan, badge, brand, progress, ETA, ID admin, IP whitelist, preview).
+- Data disimpan di `storage/app/maintenance.json`. Tidak menyentuh database.
+- Backup file panel: `*.bak-maintenance`. Rollback otomatis kalau install gagal.
+- Uninstall: `sudo ./maintenance-uninstall.sh` (info tetap). Hapus info: `--purge`.
+
 ## 📖 Tutorial pasang di VPS lain (perlahan, step-by-step)
 
 > Syarat: Pterodactyl Panel **sudah terinstall & jalan** di VPS itu, dan lu punya akses **root** via SSH.
@@ -308,6 +327,10 @@ quick-uninstall.sh    hapus tema dari jarak jauh: tag pin + verifikasi + opsi ch
 roles-install.sh      pasang Panel Roles + isolasi user/server (opt-in, wajib --main-admin-id)
 roles-uninstall.sh    cabut Panel Roles (data tetap; --purge-roles drop tabel/kolom)
 roles/                modul clean-room: trait isolasi, PanelRoleGate, AdminRoleGuard, RoleController, view, migration
+maintenance-install.sh   pasang Maintenance Mode (lock web + API panel, Wings tetap hidup)
+maintenance-uninstall.sh cabut Maintenance Mode (info tetap; --purge hapus state)
+maintenance.sh        on/off/status + ubah info maintenance dari CLI
+maintenance/          app/ + resources/views + routes/ -> halaman lock gelap, setting admin, middleware MaintenanceLock
 fix-admin.sh          bersihin sisa tema di layout /admin (menu widget, orb, route, TrackVisitor)
 admin-patch.sh        pasang/cabut orb di layout admin (`--remove`), aman buat upgrade
 music-install.sh      installer backend musik per akun (controller + route + storage privat)
