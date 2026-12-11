@@ -24,26 +24,31 @@ set -euo pipefail
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 DRY_RUN=0
+MAIN_ADMIN_ID=""
 
 log()  { printf '%s\n' "$*"; }
 warn() { printf '[!] %s\n' "$*" >&2; }
 die()  { printf '[x] %s\n' "$*" >&2; exit 1; }
 
-for arg in "$@"; do
-  case "$arg" in
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --main-admin-id) shift; [ $# -gt 0 ] || die "--main-admin-id butuh nilai"; MAIN_ADMIN_ID="$1" ;;
+    --main-admin-id=*) MAIN_ADMIN_ID="${1#*=}" ;;
     --dry-run) DRY_RUN=1 ;;
     --help|-h)
       cat <<'EOF'
 maintenance-install.sh
-  --dry-run   tampilkan rencana, tidak mengubah apa pun
-  --help      bantuan ini
+  --main-admin-id N  ID Admin Utama / Developer Panel (bypass maintenance)
+  --dry-run          tampilkan rencana, tidak mengubah apa pun
+  --help             bantuan ini
 Env:
-  PANEL_DIR   lokasi panel (default /var/www/pterodactyl)
+  PANEL_DIR          lokasi panel (default /var/www/pterodactyl)
 EOF
       exit 0
       ;;
-    *) die "Flag tidak dikenal: $arg" ;;
+    *) die "Flag tidak dikenal: $1" ;;
   esac
+  shift
 done
 
 [ "$(id -u)" -eq 0 ] || die "Jalankan sebagai root (sudo)."
@@ -58,8 +63,19 @@ ROUTE_PROVIDER="$PANEL_DIR/app/Providers/RouteServiceProvider.php"
 ADMIN_LAYOUT="$PANEL_DIR/resources/views/layouts/admin.blade.php"
 STATE_JSON="$PANEL_DIR/storage/app/maintenance.json"
 
-MAIN_ADMIN_ID="$(grep -oP "'main_admin_id'\s*=>\s*\K[0-9]+" "$PANEL_DIR/config/pterodactyl.php" 2>/dev/null | head -1 || true)"
-[ -n "$MAIN_ADMIN_ID" ] || MAIN_ADMIN_ID=6
+if [ -z "$MAIN_ADMIN_ID" ]; then
+  MAIN_ADMIN_ID="$(grep -oP '^PANEL_MAIN_ADMIN_ID=\K[0-9]+' "$PANEL_DIR/.env" 2>/dev/null | head -1 || true)"
+fi
+if [ -z "$MAIN_ADMIN_ID" ]; then
+  MAIN_ADMIN_ID="$(grep -oP "'panel_main_admin_id'\s*=>\s*(?:\(int\)\s*)?\K[0-9]+" "$PANEL_DIR/config/pterodactyl.php" 2>/dev/null | head -1 || true)"
+fi
+if [ -z "$MAIN_ADMIN_ID" ]; then
+  MAIN_ADMIN_ID="$(grep -oP "'main_admin_id'\s*=>\s*(?:\(int\)\s*)?\K[0-9]+" "$PANEL_DIR/config/pterodactyl.php" 2>/dev/null | head -1 || true)"
+fi
+case "$MAIN_ADMIN_ID" in
+  ''|*[!0-9]*) die "ID Admin Utama tidak valid. Pakai --main-admin-id N." ;;
+esac
+[ "$MAIN_ADMIN_ID" -gt 0 ] || die "ID Admin Utama wajib > 0. Pakai --main-admin-id N."
 
 log "[*] Panel      : $PANEL_DIR"
 log "[*] Theme repo : $REPO_DIR"
@@ -251,7 +267,17 @@ JSONEOF
   CREATED+=("$STATE_JSON")
   log "      State default dibuat (nonaktif)."
 else
-  log "      State sudah ada — tidak ditimpa."
+  log "      State sudah ada — isi dipertahankan."
+  php -r '
+$path = $argv[1];
+$main = (int) $argv[2];
+$data = json_decode((string) @file_get_contents($path), true);
+if (!is_array($data)) { $data = []; }
+$ids = array_values(array_unique(array_filter(array_map("intval", (array) ($data["admin_ids"] ?? [])))));
+if (!in_array($main, $ids, true)) { $ids[] = $main; }
+$data["admin_ids"] = $ids;
+file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n", LOCK_EX);
+' "$STATE_JSON" "$MAIN_ADMIN_ID"
 fi
 
 for phpfile in \

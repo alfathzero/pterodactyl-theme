@@ -12,7 +12,9 @@ use Pterodactyl\Models\User;
  * Aturan:
  *  - Admin Utama bebas.
  *  - Level 2+ boleh menjadikan user sebagai admin Level 1 lewat form user.
- *  - Level 3+ juga memakai halaman Roles untuk memberi role di bawah levelnya.
+ *  - Level 2+ memakai halaman Roles; batas assign = level di bawahnya
+ *    (Partner -> L1, Owner -> L1-2, Business -> L1-3).
+ *  - Developer Panel (level 5) hanya untuk Admin Utama, tidak bisa di-assign.
  *  - Tidak ada yang boleh mengubah role/root_admin user setingkat atau lebih tinggi.
  *  - Admin Utama tidak bisa diturunkan, dipindah role, atau dihapus.
  */
@@ -20,6 +22,8 @@ class PanelRoleGate
 {
     public static function beforeCreate(array &$data): void
     {
+        self::guardDeveloperRole($data);
+
         $actor = auth()->user();
         if (!$actor || MainAdmin::is($actor)) {
             return;
@@ -44,6 +48,8 @@ class PanelRoleGate
 
     public static function beforeUpdate(User $target, array &$data): void
     {
+        self::guardDeveloperRole($data, $target);
+
         $actor = auth()->user();
         if (!$actor || MainAdmin::is($actor)) {
             return;
@@ -190,6 +196,27 @@ class PanelRoleGate
         if ($target->id !== $actor->id && $target->panelRoleLevel() >= $actor->panelRoleLevel()) {
             throw new DisplayException(
                 'Akses Ditolak! Anda tidak dapat menghapus user dengan level role setara atau lebih tinggi.'
+            );
+        }
+    }
+
+    private static function guardDeveloperRole(array &$data, ?User $target = null): void
+    {
+        $newRoleId = (int) ($data['panel_role_id'] ?? 0);
+        if ($newRoleId <= 0) {
+            return;
+        }
+
+        /** @var PanelRole|null $role */
+        $role = PanelRole::query()->find($newRoleId);
+        if (!$role || (int) $role->level < PanelRole::LEVEL_DEVELOPER) {
+            return;
+        }
+
+        // Developer Panel hanya untuk Admin Utama yang sudah ada.
+        if ($target === null || !MainAdmin::is($target)) {
+            throw new DisplayException(
+                'Akses Ditolak! Developer Panel hanya bisa dipegang Admin Utama.'
             );
         }
     }

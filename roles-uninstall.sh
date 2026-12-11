@@ -198,6 +198,7 @@ if (!($before["creator_col"] ?? false) && Illuminate\Support\Facades\Schema::has
 Illuminate\Support\Facades\DB::table("migrations")->whereIn("migration", [
     "2026_12_07_000001_create_panel_roles_table",
     "2026_12_07_000002_add_panel_role_columns",
+    "2026_12_10_000003_seed_business_developer_roles",
 ])->delete();
 echo "catatan migrasi roles dibersihkan\n";
 '

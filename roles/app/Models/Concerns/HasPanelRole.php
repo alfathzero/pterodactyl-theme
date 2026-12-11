@@ -73,22 +73,59 @@ trait HasPanelRole
         return $this->panelRole ? (int) $this->panelRole->level : 0;
     }
 
+    public function canUseApplicationApi(): bool
+    {
+        return $this->isMainAdmin() || $this->panelRoleLevel() >= PanelRole::LEVEL_ADMIN;
+    }
+
+    /**
+     * Widget & pengumuman: hanya Developer Panel (level 5) / Admin Utama.
+     * Level 5 memang hanya bisa dipegang Admin Utama.
+     */
+    public function canManageWidgets(): bool
+    {
+        return $this->isMainAdmin() || $this->panelRoleLevel() >= PanelRole::LEVEL_DEVELOPER;
+    }
+
+    /**
+     * Halaman Roles: Partner Panel (2) ke atas + Admin Utama.
+     * Batas role yang boleh diberikan mengikuti level aktor:
+     * Partner -> L1, Owner -> L1-2, Business -> L1-3.
+     */
     public function canManageRoles(): bool
     {
-        return $this->isMainAdmin() || $this->panelRoleLevel() >= 3;
+        return $this->isMainAdmin() || $this->panelRoleLevel() >= PanelRole::LEVEL_PARTNER;
     }
 
     public function canCreateAdmin(): bool
     {
-        return $this->isMainAdmin() || $this->panelRoleLevel() >= 2;
+        return $this->isMainAdmin() || $this->panelRoleLevel() >= PanelRole::LEVEL_PARTNER;
     }
 
+    /**
+     * Level tertinggi yang boleh diberikan aktor ke user lain.
+     * Admin Utama maksimal Business (4). Developer (5) tidak bisa
+     * diberikan ke siapa pun selain Admin Utama sendiri.
+     */
     public function maxCreatableRoleLevel(): int
     {
         if ($this->isMainAdmin()) {
-            return PHP_INT_MAX;
+            return PanelRole::LEVEL_BUSINESS;
         }
 
-        return max(0, $this->panelRoleLevel() - 1);
+        return max(0, min(PanelRole::LEVEL_BUSINESS, $this->panelRoleLevel() - 1));
+    }
+
+    public function canAssignRoleLevel(int $level): bool
+    {
+        if ($level <= 0) {
+            return false;
+        }
+
+        if ($this->isMainAdmin()) {
+            return $level <= PanelRole::LEVEL_BUSINESS;
+        }
+
+        return $level < $this->panelRoleLevel();
     }
 }

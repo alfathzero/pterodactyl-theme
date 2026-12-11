@@ -2,11 +2,11 @@
 # ============================================================
 #  roles-install.sh — panel roles + tenant isolation
 #
-#  Wajib tentukan sendiri siapa Admin Utama / Owner Panel:
+#  Wajib tentukan sendiri siapa Admin Utama / Developer Panel:
 #     sudo ./roles-install.sh --yes --main-admin-id 6
 #
 #  Flag:
-#     --main-admin-id N   ID user yang jadi Owner Panel (wajib)
+#     --main-admin-id N   ID user yang jadi Developer Panel / Admin Utama (wajib)
 #     --yes               non-interaktif
 #     --dry-run           tampilkan rencana saja
 #     --panel DIR         lokasi panel
@@ -30,7 +30,7 @@ die()  { printf '[x] %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'EOF'
 roles-install.sh — pasang panel roles + isolasi user/server
-  --main-admin-id N   ID user yang jadi Owner Panel / Admin Utama (wajib)
+  --main-admin-id N   ID user yang jadi Developer Panel / Admin Utama (wajib)
   --panel DIR         lokasi panel (default /var/www/pterodactyl)
   --dry-run           cuma tampilkan rencana
   --yes               non-interaktif
@@ -60,7 +60,7 @@ PANEL_DIR="$(cd "$PANEL_DIR" 2>/dev/null && pwd)" || die "panel ga ketemu"
 if [ -z "$MAIN_ID" ]; then
   cat >&2 <<'EOF'
 [x] --main-admin-id wajib diisi. Tidak ada default.
-    Pilih ID user yang jadi Owner Panel / Admin Utama:
+    Pilih ID user yang jadi Developer Panel / Admin Utama:
       php artisan tinker --execute='echo App\Models\User::withoutGlobalScopes()->where("root_admin",1)->pluck("username","id");'
 
     Contoh:
@@ -105,7 +105,7 @@ if [ "$DRY_RUN" = "1" ]; then
   log "  - set PANEL_MAIN_ADMIN_ID=$MAIN_ID di .env + config"
   log "  - migrate tabel panel_roles + kolom users.panel_role_id/creator_id"
   log "  - backfill role + bersihkan user role yatim"
-  log "  - set user ID $MAIN_ID sebagai Owner Panel (root_admin=1, level 3)"
+  log "  - set user ID $MAIN_ID sebagai Developer Panel (root_admin=1, level 5)"
   log "DRY-RUN selesai. Tidak ada yang diubah."
   exit 0
 fi
@@ -620,8 +620,11 @@ elif "'main_admin_id' => 6" in src or '"main_admin_id" => 6' in src:
     changes.append('config/pterodactyl.php(main)')
 # 9. Sidebar admin: menu Roles + gembok untuk admin non-utama.
 p, src = read('resources/views/layouts/admin.blade.php')
-if src is not None and 'THEME-ROLES-LOCK START' not in src:
+if src is not None:
     original = src
+    # Blok gembok lama dibuang supaya reinstall ikut aturan baru.
+    if 'THEME-ROLES-LOCK START' in src:
+        src = re.sub(r'\n?\{\{-- THEME-ROLES-LOCK START --\}\}[\s\S]*?\{\{-- THEME-ROLES-LOCK END --\}\}\n?', '\n', src)
     block = r'''
 {{-- THEME-ROLES-LOCK START --}}
 @php
@@ -659,15 +662,22 @@ if src is not None and 'THEME-ROLES-LOCK START' not in src:
     item.innerHTML = '<a href="' + rolesUrl + '"><i class="fa fa-shield"></i> <span>Roles</span></a>';
     li.parentNode.insertBefore(item, li.nextSibling);
   }
+  function lockPath(path) {
+    document.querySelectorAll('a[href$="' + path + '"]').forEach(lockLink);
+  }
   function run() {
     addRolesMenu();
     if (isMain) return;
-    ['/admin/settings','/admin/api','/admin/databases','/admin/locations','/admin/nodes','/admin/mounts','/admin/nests'].forEach(function (path) {
-      document.querySelectorAll('a[href$="' + path + '"]').forEach(lockLink);
-    });
-    if (level < 2) {
-      document.querySelectorAll('a[href$="/admin/roles"]').forEach(lockLink);
-    }
+    // Menu khusus Admin Utama / Developer Panel.
+    ['/admin/settings','/admin/databases','/admin/locations','/admin/nodes','/admin/mounts','/admin/nests'].forEach(lockPath);
+    // Application API: semua akun yang sudah punya role (level >= 1).
+    if (level < 1) lockPath('/admin/api');
+    // Halaman Roles: Partner Panel (2) ke atas.
+    if (level < 2) lockPath('/admin/roles');
+    // Widget & pengumuman: Developer Panel (5) / Admin Utama.
+    if (level < 5) lockPath('/admin/widgets');
+    // Maintenance: Admin Utama saja.
+    lockPath('/maintenance/admin');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
@@ -726,6 +736,7 @@ echo (Illuminate\Support\Facades\Schema::hasTable("panel_roles")
 Illuminate\Support\Facades\DB::table("migrations")->whereIn("migration", [
     "2026_12_07_000001_create_panel_roles_table",
     "2026_12_07_000002_add_panel_role_columns",
+    "2026_12_10_000003_seed_business_developer_roles",
 ])->delete();
 ' >/dev/null 2>&1 || true
   fi
@@ -735,9 +746,21 @@ Illuminate\Support\Facades\DB::table("migrations")->whereIn("migration", [
   BACKFILL_JSON="$(php "$PANEL_DIR/artisan" tinker --execute='
 use Illuminate\Support\Facades\DB;
 $main = (int) '"$MAIN_ID"';
+$now = now();
+foreach ([4 => "Business Panel", 5 => "Developer Panel"] as $level => $name) {
+  if (!DB::table("panel_roles")->where("level", $level)->exists()) {
+    DB::table("panel_roles")->insert([
+      "name" => $name,
+      "level" => $level,
+      "is_system" => true,
+      "created_at" => $now,
+      "updated_at" => $now,
+    ]);
+  }
+}
 $orphan = DB::table("users")->where("root_admin", 0)->where("panel_role_id", ">", 0)->update(["panel_role_id" => 0]);
 $backfill = DB::table("users")->where("root_admin", 1)->where("panel_role_id", 0)->where("id", "<>", $main)->update(["panel_role_id" => 1]);
-$owner = DB::table("users")->where("id", $main)->update(["root_admin" => 1, "panel_role_id" => 3]);
+$owner = DB::table("users")->where("id", $main)->update(["root_admin" => 1, "panel_role_id" => 5]);
 echo json_encode(["orphan_cleared" => $orphan, "backfilled_level1" => $backfill, "owner_updated" => $owner]);
 ' 2>/dev/null | tail -n 1)"
   log "      $BACKFILL_JSON"
@@ -800,11 +823,13 @@ trap - ERR
 
 log ""
 log "[✓] Roles + isolasi aktif."
-log "    Owner Panel: ID $MAIN_ID"
-log "    Level 1 Admin Panel  : user/server milik sendiri + user buatannya"
-log "    Level 2 Partner Panel: + bisa memberi role Level 1 lewat /admin/roles"
-log "    Level 3 Owner Panel  : + bisa memberi role Level 1-2"
-log "    Admin Utama          : semua + kelola role"
+log "    Developer Panel: ID $MAIN_ID"
+log "    Level 1 Admin Panel    : user/server milik sendiri + user buatannya"
+log "    Level 2 Partner Panel  : + bisa memberi role Level 1 lewat /admin/roles"
+log "    Level 3 Owner Panel    : + bisa memberi role Level 1-2"
+log "    Level 4 Business Panel : + bisa memberi role Level 1-3"
+log "    Level 5 Developer Panel: kontrol penuh (khusus Admin Utama)"
+log "    Admin Utama            : semua + kelola role"
 log ""
 warn "PENTING: isolasi aktif. Admin lama sekarang hanya melihat user/server buatannya."
 warn "Kalau panel di-upgrade, jalankan ulang roles-install.sh (file inti bisa tertimpa)."

@@ -5,13 +5,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.4/quick-install.sh -o /tmp/pti.sh
+#pterodactyl-theme/v1.1.5/quick-install.sh -o /tmp/pti.sh
 #    bash /tmp/pti.sh --dry-run
 #    sudo bash /tmp/pti.sh --yes
 #
 #  Flag:
 #    --panel DIR        lokasi panel (default /var/www/pterodactyl)
-#    --ref REF          tag/commit yang dipakai (default v1.1.4)
+#    --ref REF          tag/commit yang dipakai (default v1.1.5)
 #    --edge             pakai branch main (tanpa jaminan stabil)
 #    --sha256 HASH      cek sha256 tarball manual (opsional)
 #    --no-verify        lewati verifikasi SHA256SUMS
@@ -21,7 +21,7 @@
 #    --chat             pasang Chat Room setelah tema
 #    --profile          pasang Foto Profil setelah tema
 #    --roles            pasang Panel Roles + isolasi (wajib --main-admin-id)
-#    --main-admin-id N  ID user Owner Panel / Admin Utama
+#    --main-admin-id N  ID user Developer Panel / Admin Utama
 #    --help
 #
 #  Aman: kalau install gagal di tengah, file panel yang tersentuh
@@ -30,7 +30,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.4"
+DEFAULT_REF="v1.1.5"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -48,6 +48,7 @@ MAIN_ADMIN_ID=""
 SKIP_MUSIC="${SKIP_MUSIC:-0}"
 SKIP_LEADERBOARD="${SKIP_LEADERBOARD:-0}"
 SKIP_WIDGETS="${SKIP_WIDGETS:-0}"
+SKIP_MAINTENANCE="${SKIP_MAINTENANCE:-0}"
 DO_ALL=0
 THEME_ONLY=0
 MODE_SET=0
@@ -129,7 +130,7 @@ quick-install.sh — installer instan pterodactyl-theme
   Tanpa flag = tema + roles + gembok, lalu tanya ID admin + link shop.
 
   --panel DIR        lokasi panel (default /var/www/pterodactyl)
-  --ref REF          tag yang dipakai (default v1.1.4)
+  --ref REF          tag yang dipakai (default v1.1.5)
   --shop-url URL     link Shop Bot (wajib, tidak ada default)
   --all              tema + roles + gembok/protect sekaligus
   --theme-only       pasang tema saja, tanpa roles/gembok
@@ -139,10 +140,11 @@ quick-install.sh — installer instan pterodactyl-theme
   --dry-run          cuma tampilkan rencana, tidak mengubah apa pun
   --yes              non-interaktif (wajib --main-admin-id + --shop-url)
   --skip-music --skip-leaderboard --skip-widgets
+  --skip-maintenance lewati Maintenance Mode (ikut --all secara default)
   --chat             pasang Chat Room setelah tema
   --profile          pasang Foto Profil setelah tema
   --roles            pasang Panel Roles + isolasi (wajib --main-admin-id)
-  --main-admin-id N  ID user Owner Panel / Admin Utama
+  --main-admin-id N  ID user Developer Panel / Admin Utama
 EOF
 }
 
@@ -161,6 +163,7 @@ while [ $# -gt 0 ]; do
     --skip-music) SKIP_MUSIC=1 ;;
     --skip-leaderboard) SKIP_LEADERBOARD=1 ;;
     --skip-widgets) SKIP_WIDGETS=1 ;;
+    --skip-maintenance|--no-maintenance) SKIP_MAINTENANCE=1 ;;
     --chat) DO_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
     --roles) DO_ROLES=1; MODE_SET=1 ;;
@@ -328,6 +331,7 @@ log "  backend: musik=$([ "$SKIP_MUSIC" = "1" ] && echo skip || echo pasang)" \
     "profile=$([ "$DO_PROFILE" = "1" ] && echo pasang || echo skip)"
 log "  shop bot: ${SHOP_URL:-wajib diisi saat install}"
 log "  roles+gembok: $([ "$DO_ROLES" = "1" ] && echo pasang || echo skip)"
+log "  maintenance : $([ "$DO_ROLES" = "1" ] && [ "$SKIP_MAINTENANCE" = "0" ] && echo 'pasang (nonaktif)' || echo skip)"
 
 if [ "$DRY_RUN" = "1" ]; then
   log "[5/5] DRY-RUN selesai. Tidak ada file yang diubah."
@@ -402,8 +406,12 @@ if [ "$DO_PROFILE" = "1" ]; then
   ( cd "$SRC" && bash ./profile-install.sh )
 fi
 if [ "$DO_ROLES" = "1" ]; then
-  log "[*] Pasang Panel Roles (Owner ID: $MAIN_ADMIN_ID)..."
+  log "[*] Pasang Panel Roles (Developer Panel ID: $MAIN_ADMIN_ID)..."
   ( cd "$SRC" && bash ./roles-install.sh --yes --main-admin-id "$MAIN_ADMIN_ID" )
+fi
+if [ "$DO_ROLES" = "1" ] && [ "$SKIP_MAINTENANCE" = "0" ]; then
+  log "[*] Pasang Maintenance Mode (default nonaktif)..."
+  ( cd "$SRC" && bash ./maintenance-install.sh --main-admin-id "$MAIN_ADMIN_ID" )
 fi
 write_shop_config
 
@@ -441,7 +449,10 @@ log ""
 log "[✓] Selesai. Ref: $REF"
 log "    Shop Bot: $SHOP_URL"
 if [ "$DO_ROLES" = "1" ]; then
-  log "    Panel Roles + gembok: aktif (Owner ID $MAIN_ADMIN_ID)"
+  log "    Panel Roles + gembok: aktif (Developer Panel ID $MAIN_ADMIN_ID)"
+  if [ "$SKIP_MAINTENANCE" = "0" ]; then
+    log "    Maintenance Mode: terpasang, status NONAKTIF"
+  fi
 else
   log "    Panel Roles: tidak dipasang (pakai --all --main-admin-id N)"
 fi

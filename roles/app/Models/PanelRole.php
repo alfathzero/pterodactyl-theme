@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PanelRole extends Model
 {
+    public const LEVEL_ADMIN = 1;
+    public const LEVEL_PARTNER = 2;
+    public const LEVEL_OWNER = 3;
+    public const LEVEL_BUSINESS = 4;
+    public const LEVEL_DEVELOPER = 5;
+
     protected $table = 'panel_roles';
 
     protected $fillable = [

@@ -16,6 +16,18 @@ set -euo pipefail
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
 JSON="$PANEL_DIR/storage/app/maintenance.json"
 
+MAIN_ID="${PANEL_MAIN_ADMIN_ID:-}"
+if [ -z "$MAIN_ID" ]; then
+  MAIN_ID="$(grep -oP '^PANEL_MAIN_ADMIN_ID=\K[0-9]+' "$PANEL_DIR/.env" 2>/dev/null | head -1 || true)"
+fi
+if [ -z "$MAIN_ID" ]; then
+  MAIN_ID="$(grep -oP "'panel_main_admin_id'\s*=>\s*(?:\(int\)\s*)?\K[0-9]+" "$PANEL_DIR/config/pterodactyl.php" 2>/dev/null | head -1 || true)"
+fi
+if [ -z "$MAIN_ID" ]; then
+  MAIN_ID="$(grep -oP "'main_admin_id'\s*=>\s*(?:\(int\)\s*)?\K[0-9]+" "$PANEL_DIR/config/pterodactyl.php" 2>/dev/null | head -1 || true)"
+fi
+export PANEL_DEFAULT_ADMIN_ID="$MAIN_ID"
+
 die() { printf '[x] %s\n' "$*" >&2; exit 1; }
 
 [ -f "$PANEL_DIR/artisan" ] || die "Panel tidak ditemukan di $PANEL_DIR."
@@ -59,7 +71,7 @@ $defaults = [
     "brand" => "Pterodactyl",
     "progress" => 60,
     "eta" => "",
-    "admin_ids" => [6],
+    "admin_ids" => array_values(array_filter([(int) (getenv("PANEL_DEFAULT_ADMIN_ID") ?: 0)])),
     "allow_ips" => [],
     "updated_at" => null,
 ];
@@ -131,7 +143,8 @@ for ($i = 0; $i < $count; $i++) {
 }
 
 if (empty($data["admin_ids"])) {
-    $data["admin_ids"] = [6];
+    $fallback = (int) (getenv("PANEL_DEFAULT_ADMIN_ID") ?: 0);
+    $data["admin_ids"] = $fallback > 0 ? [$fallback] : [];
 }
 
 if ($cmd === "on")  { $data["enabled"] = true; }

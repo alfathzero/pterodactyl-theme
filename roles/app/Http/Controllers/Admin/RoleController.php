@@ -37,29 +37,16 @@ class RoleController extends Controller
 
     public function create(): View
     {
-        $this->assertMain();
-
-        return view('admin.roles.new');
+        throw new DisplayException(
+            'Role panel sudah tetap 5 level (Admin, Partner, Owner, Business, Developer) dan tidak bisa ditambah.'
+        );
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $this->assertMain();
-
-        $this->validate($request, [
-            'name' => 'required|string|max:191',
-            'level' => 'required|integer|min:1|unique:panel_roles,level',
-        ]);
-
-        PanelRole::create([
-            'name' => $request->input('name'),
-            'level' => (int) $request->input('level'),
-            'is_system' => false,
-        ]);
-
-        $this->alert->success('Role berhasil dibuat.')->flash();
-
-        return redirect()->route('admin.roles');
+        throw new DisplayException(
+            'Role panel sudah tetap 5 level (Admin, Partner, Owner, Business, Developer) dan tidak bisa ditambah.'
+        );
     }
 
     public function view(Request $request, PanelRole $role): View
@@ -147,8 +134,14 @@ class RoleController extends Controller
             throw new DisplayException('Akses Ditolak! User ini di luar lingkup akun Anda.');
         }
 
-        if (MainAdmin::is($user) && !$role->isAtLeast(3)) {
-            throw new DisplayException('Admin Utama harus tetap di role Level 3.');
+        if (MainAdmin::is($user) && !$role->isAtLeast(5)) {
+            throw new DisplayException('Admin Utama harus tetap di role Level 5 (Developer Panel).');
+        }
+
+        if (!$user->is($actor) && (int) $role->level >= PanelRole::LEVEL_DEVELOPER) {
+            throw new DisplayException(
+                'Akses Ditolak! Developer Panel hanya bisa dipegang Admin Utama.'
+            );
         }
 
         if ((int) $user->panel_role_id === (int) $role->id) {

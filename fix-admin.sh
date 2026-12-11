@@ -61,6 +61,8 @@ if src is not None:
         r"[ \t]*<!-- THEME-ADMIN-CSS START.*?<!-- THEME-ADMIN-CSS END -->\n?",
         r"[ \t]*<!-- THEME-ADMIN-JS START.*?<!-- THEME-ADMIN-JS END -->\n?",
         r"[ \t]*<!-- WIDGETS-MENU START.*?<!-- WIDGETS-MENU END -->\n?",
+        r"[ \t]*<!-- MAINTENANCE-MENU START.*?<!-- MAINTENANCE-MENU END -->\n?",
+        r"[ \t]*\{\{--\s*THEME-ROLES-LOCK START\s*--\}\}.*?\{\{--\s*THEME-ROLES-LOCK END\s*--\}\}\n?",
         r"[ \t]*<li[^>]*>(?:(?!</li>).)*?admin\.widgets(?:(?!</li>).)*?</li>\n?",
         r"[ \t]*\{\{--\s*orb menu.*?--\}\}\n?",
         r"[ \t]*<link[^>]*/assets/custom-(?:orb|chat)\.css[^>]*>\n?",

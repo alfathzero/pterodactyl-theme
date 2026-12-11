@@ -21,7 +21,9 @@ class MaintenanceState
             'brand' => (string) config('app.name', 'Pterodactyl'),
             'progress' => 60,
             'eta' => '',
-            'admin_ids' => [(int) config('pterodactyl.main_admin_id', 6)],
+            'admin_ids' => array_values(array_filter([
+                (int) (config('pterodactyl.panel_main_admin_id') ?: config('pterodactyl.main_admin_id')),
+            ])),
             'allow_ips' => [],
             'updated_at' => null,
         ];

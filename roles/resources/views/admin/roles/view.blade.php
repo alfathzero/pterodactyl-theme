@@ -55,7 +55,7 @@
             <div class="box-header with-border">
                 <h3 class="box-title">Anggota ({{ $users->total() }})</h3>
                 @php
-                    $canAssign = $actor->isMainAdmin() || $role->level < $actor->panelRoleLevel();
+                    $canAssign = $actor->canAssignRoleLevel((int) $role->level);
                 @endphp
                 @if($canAssign)
                     <div class="box-tools">

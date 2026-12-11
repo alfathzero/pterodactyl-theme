@@ -30,7 +30,7 @@
                     <div class="form-group">
                         <label for="level" class="control-label">Level Akses</label>
                         <input type="number" id="level" name="level" class="form-control" min="1" value="{{ old('level') }}" required>
-                        <p class="text-muted">Angka lebih besar = wewenang lebih tinggi. Level harus unik.</p>
+                        <p class="text-muted">Role panel sudah tetap 5 level. Halaman ini hanya untuk assign user ke role yang ada.</p>
                     </div>
                 </div>
                 <div class="box-footer">

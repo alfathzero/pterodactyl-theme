@@ -14,7 +14,7 @@ Dibuat buat **alfa-marketdua-officialss.alfamarket2.my.id** — bebas dipakai ul
 | 🧩 Widget Dashboard | 4 kartu glass di atas daftar server: **🌐 Status Jaringan** (total/online/offline + sparkline 60 menit), **🖥️ Server Saya** (status online + klik ke console, list bisa di-scroll), **📊 Kuota Resource** (RAM/disk terpakai; kalau limit 0 tampil badge "Unlimited" tanpa bar penuh), **👥 Traffic Pengunjung** (pengunjung online 5 menit terakhir, pengunjung hari ini, jumlah kunjungan, pengunjung 7 hari, sparkline 24 jam). Plus **island pengumuman/promo** ala pil iPhone yang bisa diatur dari `/admin` → Widget & Pengumuman: tap buat buka detail, tombol **X** buat hapus pengumuman buat user itu, tampil di **dashboard dan semua halaman server** (console, files, dll), lengkap dengan **notifikasi browser** (user diminta izin; notif muncul sekali per pengumuman, klik notif fokus ke panel + buka island) |
 | 🧑 Foto Profil | Setiap user (biasa + admin) bisa **upload foto profil** dari halaman `/account`. Foto di-crop otomatis jadi kotak 256×256, muncul di **chat room** (avatar bulat per pesan) dan **navbar** (ganti ikon akun). Format jpg/png/webp/gif, maks 2 MB. Disimpan privat di `storage/app/private/avatars/`. Butuh `profile-install.sh` (nyentuh migration + route + User model) |
 | 🏆 Leaderboard | Ikon trophy di navbar dashboard → modal **Top 10/20 server** berdasarkan pemakaian **CPU / RAM / Disk** live. Global semua server panel, server offline disembunyikan, auto-refresh 10 detik. Data dikumpulkan background tiap menit lewat `leaderboard:collect` |
-| 👥 Panel Roles + Gembok | **Opt-in** lewat `--all` atau `--roles --main-admin-id N`. 3 level admin (**Admin Panel / Partner Panel / Owner Panel**) + isolasi user & server: admin non-utama cuma lihat akun/server miliknya + buatannya. Menu sensitif (Settings, Database, Locations, Nodes, Mounts, Nests, Application API) dikunci 🔒 untuk non-utama. Admin Utama pegang semua akses. Butuh `roles-install.sh` |
+| 👥 Panel Roles + Gembok | **Ikut `--all` / default wizard.** 5 level admin (**Admin Panel / Partner Panel / Owner Panel / Business Panel / Developer Panel**) + isolasi user & server: admin non-utama cuma lihat akun/server miliknya + buatannya. **Application API terbuka untuk semua yang sudah punya role**; **Widget & Pengumuman hanya Developer Panel/Admin Utama**; menu Settings/Database/Locations/Nodes/Mounts/Nests tetap main-only. Admin Utama otomatis Developer Panel (level 5) dan kontrol penuh. Butuh `roles-install.sh` |
 | 🎧 Orb Menu | Satu orb melayang pojok kanan bawah (tap → mekar 4 bola): **💬 Chat Room**, **🛍️ Shop Bot** (link diisi manual saat install, ikon toko SVG netral), **✈️ Developer Telegram** (link + nama dev), **🎵 Musik**. Orb muncul di semua halaman panel **termasuk `/admin`**. Player musik: play/pause, stop, next/prev, bar progress bisa di-seek. **Playlist per akun** (bukan global): tiap akun cuma lihat lagu yang dia upload sendiri, tetap sinkron lintas device. Upload/hapus dari orb, file privat di `storage/app/music`, kuota 25 lagu / 300 MB per akun |
 | 💬 Chat Room | Chat global pake identitas akun. **Semua user login bisa kirim pesan** (maks 2000 karakter, rate limit 40/menit). Admin bisa hapus pesan & mute user (username + avatar + badge ADMIN). Polling 2.5 detik, emoji reaksi (6), **@mention** autocomplete, hapus pesan (diri/admin), **mute user** (10m/1j/24j, admin only), online count, anti-spam & rate-limit, XSS-safe. **Notifikasi browser** (tab background) + suara + badge unread. **Auto-prune: pesan >24 jam kehapus otomatis** (cron, bisa diatur `--hours=`). Butuh `chat-install.sh` (nyentuh app code + DB) |
 | 📁 Files & halaman lain | Background gradient gelap, nav glass, tombol membulat + hover lift, baris file ngaca halus, animasi masuk berjenjang, highlight table |
@@ -25,11 +25,11 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.1.4`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.1.5`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 **Cara paling cepat**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.5/quick-install.sh | sudo bash
 ```
 Installer langsung tanya di terminal:
 1. deteksi panel,
@@ -40,29 +40,29 @@ Installer langsung tanya di terminal:
 
 **Non-interaktif**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-install.sh | sudo bash -s -- --all --main-admin-id 6 --shop-url "https://t.me/toko-kamu" --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.5/quick-install.sh | sudo bash -s -- --all --main-admin-id 6 --shop-url "https://t.me/toko-kamu" --yes
 ```
 Tema saja: tambah `--theme-only`.
 
 **Audit / dry-run**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.5/quick-install.sh -o /tmp/pti.sh
 bash /tmp/pti.sh --dry-run
 sudo bash /tmp/pti.sh
 ```
 
 **Uninstall**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.5/quick-uninstall.sh | sudo bash
 ```
-Default cabut **tema + roles + gembok** (data role disimpan). `--purge-all` untuk hapus tabel/kolom roles, `--theme-only` untuk cabut tema saja.
+Default cabut **tema + roles + gembok + maintenance** (data role disimpan). `--purge-all` untuk hapus tabel/kolom roles + state maintenance, `--theme-only` untuk cabut tema saja.
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.1.4
+--ref REF              tag lain, mis. v1.1.5
 --shop-url URL         link Shop Bot (wajib, tidak ada default)
---all                  tema + roles + gembok/protect sekaligus (wajib --main-admin-id)
+--all                  tema + roles + gembok + maintenance sekaligus (wajib --main-admin-id)
 --theme-only           pasang tema saja, tanpa roles/gembok
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
@@ -70,10 +70,11 @@ Flag:
 --dry-run              cuma tampilkan rencana
 --yes                  non-interaktif
 --skip-music --skip-leaderboard --skip-widgets
+--skip-maintenance     lewati Maintenance Mode (ikut --all secara default)
 --chat                 pasang Chat Room setelah tema
 --profile              pasang Foto Profil setelah tema
 --roles                pasang Panel Roles + isolasi user/server (wajib --main-admin-id)
---main-admin-id N      ID user Owner Panel / Admin Utama (wajib kalau --roles)
+--main-admin-id N      ID user Developer Panel / Admin Utama (wajib kalau --roles)
 ```
 
 - Panel di folder lain: `--panel /var/www/panel`. Kalau cuma ada satu panel di `/var/www`, skrip deteksi otomatis.
@@ -90,27 +91,31 @@ Flag:
 # satu kali, non-interaktif
 sudo bash /tmp/pti.sh --yes --roles --main-admin-id 6
 ```
-- `--main-admin-id N` **wajib**. Tidak ada default. Isi ID user yang jadi **Owner Panel / Admin Utama**.
-- Installer mengeset user itu `root_admin=1`, role Owner Panel, dan menyimpan `PANEL_MAIN_ADMIN_ID=N` di `.env`.
-- Level panel:
+- `--main-admin-id N` **wajib**. Tidak ada default. Isi ID user yang jadi **Developer Panel / Admin Utama**.
+- Installer mengeset user itu `root_admin=1`, role Developer Panel (level 5), dan menyimpan `PANEL_MAIN_ADMIN_ID=N` di `.env`.
+- Level panel (tetap 5 level, tidak bisa ditambah):
   | Level | Nama | Hak |
   |---|---|---|
-  | 1 | Admin Panel | Kelola user + server milik sendiri dan user buatannya. Tidak bisa bikin admin, buka `/admin/roles`, atau sentuh nodes/nests/locations/databases/settings/mounts/API panel. |
-  | 2 | Partner Panel | Level 1 + boleh membuat/mengelola admin Level 1 lewat form user. |
-  | 3 | Owner Panel | Level 2 + boleh buka `/admin/roles`, assign/remove role Level 1–2. |
-  | — | Admin Utama | Semua akses + kelola role non-system + proteksi tidak bisa dihapus/diturunkan/dipindah role. |
+  | 1 | Admin Panel | Kelola user + server milik sendiri dan user buatannya. Bisa buka Application API. Tidak bisa bikin admin atau buka `/admin/roles`. |
+  | 2 | Partner Panel | Level 1 + buka `/admin/roles`, assign/remove role Level 1. |
+  | 3 | Owner Panel | Level 2 + assign/remove role Level 1–2. |
+  | 4 | Business Panel | Level 3 + assign/remove role Level 1–3 (sampai Owner). |
+  | 5 | Developer Panel | Kontrol penuh, semua menu terbuka. **Hanya bisa dipegang Admin Utama** dan tidak bisa di-assign ke user lain. |
+  | — | Admin Utama | Otomatis Developer Panel. Tidak bisa dihapus/diturunkan/dipindah role. |
 - **Isolasi wajib aktif**, tidak ada opsi mematikan. Admin lama (non-utama) otomatis hanya melihat user/server miliknya + buatannya.
-- Application API (`/api/application/*`) diblok untuk semua non-utama. Client API (`/api/client/*`) tetap jalan.
-- Role system Level 1–3 tidak bisa diedit/dihapus. Role custom bisa dibuat Admin Utama.
+- Application API (`/api/application/*` + `/admin/api`) **terbuka untuk semua akun yang sudah punya role L1–L5**. Akun admin yang belum punya role tetap 🔒. Client API (`/api/client/*`) tetap jalan.
+- Widget & Pengumuman (`/admin/widgets`) hanya untuk Developer Panel/Admin Utama. Admin Panel/Partner/Owner/Business melihat menu terkunci 🔒.
+- Role system Level 1–5 tidak bisa diedit/dihapus. Tidak ada pembuatan role custom.
 - **Backup database dulu.** Installer mengubah `users` (kolom role/creator), menambah tabel `panel_roles`, dan menyentuh banyak controller admin.
 - Panel dengan mod Sano: installer menetralkan guard main-admin Sano yang dobel dan menyimpan backup `*.bak-roles`. Uninstall mengembalikannya.
 - Habis upgrade panel Pterodactyl, jalankan ulang: `sudo ./roles-install.sh --yes --main-admin-id <ID>` (atau quick-install dengan `--roles`).
 - Uninstall: `sudo ./roles-uninstall.sh --yes` (file kembali, data role tetap). Hapus total: `--purge-roles`.
 
-## 🔒 Maintenance Mode (opsional)
+## 🔒 Maintenance Mode (ikut `--all`, default NONAKTIF)
 ```bash
-# pasang (default NONAKTIF, panel tetap jalan)
-sudo ./maintenance-install.sh
+# otomatis terpasang lewat curl polos / --all
+# manual (default NONAKTIF, panel tetap jalan)
+sudo ./maintenance-install.sh --main-admin-id 6
 
 # nyalakan / matikan / cek status
 sudo ./maintenance.sh on --title "Upgrade Panel" --message "Sedang upgrade." --progress 60 --eta "30 menit"
@@ -120,7 +125,7 @@ sudo ./maintenance.sh status
 - Saat aktif: **semua** halaman web (`/auth/login`, `/dashboard`, `/admin`, `/account`, console, files) dan **API panel** (`/api/application`, `/api/client`) kena halaman maintenance `503`.
 - `/api/remote` (**Wings**) tidak pernah diblok. Server tetap online.
 - Login normal terkunci. Halaman maintenance punya tombol **Admin** kecil untuk login admin bypass.
-- Admin bypass default: ID `6` (dari `config/pterodactyl.php`). Bisa diubah di halaman setting.
+- Admin bypass: ID Admin Utama yang diinput saat install (`PANEL_MAIN_ADMIN_ID`). Bisa diubah di halaman setting.
 - Setting lengkap: `https://panel-kamu/maintenance/admin` (judul, pesan, badge, brand, progress, ETA, ID admin, IP whitelist, preview).
 - Data disimpan di `storage/app/maintenance.json`. Tidak menyentuh database.
 - Backup file panel: `*.bak-maintenance`. Rollback otomatis kalau install gagal.
@@ -241,7 +246,7 @@ Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 **Kalau dulu install lewat `quick-install.sh`** (tidak punya folder repo), pakai ini:
 ```bash
 # lihat rencana dulu
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-uninstall.sh -o /tmp/ptu.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.5/quick-uninstall.sh -o /tmp/ptu.sh
 bash /tmp/ptu.sh --dry-run
 
 # hapus tema + backend musik/leaderboard/widget/orb admin
@@ -277,7 +282,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Masalah | Solusi |
 |---|---|
 | `[!] Panel ga ketemu` | Jalanin pakai `PANEL_DIR=/lokasi/panel sudo -E ./install.sh` |
-| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
+| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.5/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
 | Server status kuning + leaderboard 0 online | Bukan tema. Wings/node belum konek ke panel. Cek `sudo -u www-data php artisan leaderboard:collect -v`, `crontab -u www-data -l`, `systemctl status cron`, `systemctl status wings --no-pager`. Kalau collector bilang gagal ke Wings: cek FQDN node, port, token, firewall, SSL |
 | Tema muncul separo / lama | Cache view: `sudo -u www-data php artisan view:clear` + purge cache browser/Cloudflare |
 | Orb player ga mau muter lagu | Format harus mp3/m4a/ogg/wav/flac/aac dan ukuran maks 64 MB per file |

@@ -4,13 +4,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.4/quick-uninstall.sh -o /tmp/ptu.sh
+#pterodactyl-theme/v1.1.5/quick-uninstall.sh -o /tmp/ptu.sh
 #    bash /tmp/ptu.sh --dry-run
 #    sudo bash /tmp/ptu.sh --yes
 #
 #  Flag:
 #    --panel DIR       lokasi panel (default /var/www/pterodactyl)
-#    --ref REF         tag yang dipakai (default v1.1.4)
+#    --ref REF         tag yang dipakai (default v1.1.5)
 #    --edge            pakai branch main
 #    --chat            sekalian cabut Chat Room (tabel chat_* ditanya lagi)
 #    --purge-chat      cabut Chat Room + DROP tabel chat_* (pesan hilang)
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.4"
+DEFAULT_REF="v1.1.5"
 DEFAULT_PANEL="/var/www/pterodactyl"
 
 REF="$DEFAULT_REF"
@@ -49,7 +49,7 @@ quick-uninstall.sh — hapus pterodactyl-theme
   Tanpa flag = cabut tema + roles + gembok (data role disimpan).
 
   --panel DIR       lokasi panel (default /var/www/pterodactyl)
-  --ref REF         tag yang dipakai (default v1.1.4)
+  --ref REF         tag yang dipakai (default v1.1.5)
   --theme-only      cabut tema saja, roles tetap terpasang
   --edge            pakai branch main
   --chat            cabut Chat Room (tabel ditanya lagi)
@@ -57,7 +57,7 @@ quick-uninstall.sh — hapus pterodactyl-theme
   --profile         cabut Foto Profil
   --roles           cabut Panel Roles + isolasi (data disimpan)
   --purge-roles     cabut roles + DROP tabel/kolom buatan installer
-  --all             cabut tema + roles + gembok/protect (data role disimpan)
+  --all             cabut tema + roles + gembok + maintenance (data role disimpan)
   --purge-all       seperti --all + DROP tabel/kolom roles
   --purge-music     hapus folder storage/app/music
   --dry-run         cuma tampilkan rencana
@@ -156,6 +156,7 @@ log "  - Chat Room    : $([ "$DO_CHAT" = "1" ] && echo "cabut (drop tabel: $([ "
 log "  - Foto Profil  : $([ "$DO_PROFILE" = "1" ] && echo cabut || echo 'dibiarkan')"
 log "  - File musik   : $([ "$PURGE_MUSIC" = "1" ] && echo 'HAPUS permanen' || echo 'disimpan')"
 log "  - Panel Roles  : $([ "$DO_ROLES" = "1" ] && echo 'cabut' || echo 'dibiarkan')$([ "$PURGE_ROLES" = "1" ] && echo ' + DROP data' || echo '')"
+log "  - Maintenance  : $([ "$DO_ROLES" = "1" ] && echo 'cabut' || echo 'dibiarkan')$([ "$PURGE_ROLES" = "1" ] && echo ' + HAPUS state' || echo '')"
 
 if [ "$DRY_RUN" = "1" ]; then
   log "DRY-RUN selesai. Tidak ada file yang diubah."
@@ -174,6 +175,15 @@ fi
 
 export PANEL_DIR="$PANEL"
 cd "$SRC"
+
+if [ "$DO_ROLES" = "1" ] && [ -f ./maintenance-uninstall.sh ]; then
+  log "[*] Cabut Maintenance Mode..."
+  if [ "$PURGE_ROLES" = "1" ]; then
+    bash ./maintenance-uninstall.sh --purge
+  else
+    bash ./maintenance-uninstall.sh
+  fi
+fi
 
 if [ "$DO_ROLES" = "1" ] && [ -f ./roles-uninstall.sh ]; then
   log "[*] Cabut Panel Roles..."

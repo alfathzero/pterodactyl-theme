@@ -24,6 +24,8 @@ return new class extends Migration
             1 => 'Admin Panel',
             2 => 'Partner Panel',
             3 => 'Owner Panel',
+            4 => 'Business Panel',
+            5 => 'Developer Panel',
         ] as $level => $name) {
             if (!DB::table('panel_roles')->where('level', $level)->exists()) {
                 DB::table('panel_roles')->insert([

@@ -18,11 +18,9 @@
         <div class="box box-primary">
             <div class="box-header with-border">
                 <h3 class="box-title">Daftar Role</h3>
-                @if(auth()->user()->isMainAdmin())
-                    <div class="box-tools">
-                        <a href="{{ route('admin.roles.new') }}" class="btn btn-sm btn-primary">Buat Role Baru</a>
-                    </div>
-                @endif
+                <div class="box-tools">
+                    <span class="text-muted">5 level tetap: Admin, Partner, Owner, Business, Developer</span>
+                </div>
             </div>
             <div class="box-body table-responsive no-padding">
                 <table class="table table-hover">
