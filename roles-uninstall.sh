@@ -181,17 +181,19 @@ if [ "$PURGE" = "1" ]; then
     php "$PANEL_DIR/artisan" tinker --execute='
 $state = json_decode(file_get_contents(storage_path("app/.panel-roles-state.json")), true) ?: [];
 $before = $state["before"] ?? [];
-if (!($before["table"] ?? false)) {
+$owned = file_exists(storage_path("app/.panel-roles-owned"));
+if (!($before["table"] ?? false) || $owned) {
     Illuminate\Support\Facades\Schema::dropIfExists("panel_roles");
+    @unlink(storage_path("app/.panel-roles-owned"));
     echo "panel_roles dropped\n";
 } else {
     echo "panel_roles dipertahankan (sudah ada sebelum install)\n";
 }
-if (!($before["role_col"] ?? false) && Illuminate\Support\Facades\Schema::hasColumn("users", "panel_role_id")) {
+if ((!($before["role_col"] ?? false) || $owned) && Illuminate\Support\Facades\Schema::hasColumn("users", "panel_role_id")) {
     Illuminate\Support\Facades\Schema::table("users", function ($t) { $t->dropColumn("panel_role_id"); });
     echo "users.panel_role_id dropped\n";
 }
-if (!($before["creator_col"] ?? false) && Illuminate\Support\Facades\Schema::hasColumn("users", "creator_id")) {
+if ((!($before["creator_col"] ?? false) || $owned) && Illuminate\Support\Facades\Schema::hasColumn("users", "creator_id")) {
     Illuminate\Support\Facades\Schema::table("users", function ($t) { $t->dropColumn("creator_id"); });
     echo "users.creator_id dropped\n";
 }

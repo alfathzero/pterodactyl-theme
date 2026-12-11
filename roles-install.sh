@@ -768,6 +768,22 @@ else
   DB_BEFORE_JSON='{"table":false,"role_col":false,"creator_col":false}'
   BACKFILL_JSON='{}'
 fi
+# Penanda skema roles milik installer. Dipakai --purge-roles supaya tetap
+# bisa DROP walau install diulang setelah uninstall tanpa purge.
+OWNED_MARKER="$PANEL_DIR/storage/app/.panel-roles-owned"
+if [ "$PATCH_ONLY" != "1" ]; then
+  OWNED_CHECK="$(php "$PANEL_DIR/artisan" tinker --execute='
+$schema = Illuminate\Support\Facades\Schema::hasTable("panel_roles")
+  && Illuminate\Support\Facades\Schema::hasColumn("users", "panel_role_id")
+  && Illuminate\Support\Facades\Schema::hasColumn("panel_roles", "is_system");
+$levels = Illuminate\Support\Facades\DB::table("panel_roles")
+  ->whereIn("level", [1, 2, 3, 4, 5])->where("is_system", true)->count();
+echo ($schema && $levels >= 5) ? "1" : "0";
+' 2>/dev/null | tail -n 1)"
+  if [ "$OWNED_CHECK" = "1" ]; then
+    : > "$OWNED_MARKER"
+  fi
+fi
 
 # ---------- permissions + cache ----------
 log "[7/8] Permission + clear cache..."
