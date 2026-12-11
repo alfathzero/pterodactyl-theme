@@ -23,8 +23,10 @@ class ChatMessage extends Model
 
     public function user(): BelongsTo
     {
-        // jangan ke-filter scope isolation milik addon lain (Sano Protect)
-        return $this->belongsTo(User::class)->withoutGlobalScope('sano_user_isolation');
+        // jangan ke-filter scope isolation addon lain (Sano Protect / tema ini)
+        return $this->belongsTo(User::class)
+            ->withoutGlobalScope('sano_user_isolation')
+            ->withoutGlobalScope('panel_role_isolation');
     }
 }
 

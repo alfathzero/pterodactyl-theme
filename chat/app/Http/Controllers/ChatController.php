@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Pterodactyl\Models\ChatMessage;
 use Pterodactyl\Models\ChatMute;
 use Pterodactyl\Models\ChatReaction;
@@ -33,6 +34,21 @@ class ChatController extends Controller
         return $u;
     }
 
+    /**
+     * Kolom ringkas user untuk chat. `avatar_path` cuma ada kalau modul
+     * Foto Profil dipasang; kalau tidak ada, jangan di-SELECT (bikin 500).
+     */
+    private function userSummaryColumns(): string
+    {
+        $cols = ['id', 'username', 'name_first', 'root_admin'];
+        if (Schema::hasColumn('users', 'avatar_path')) {
+            $cols[] = 'avatar_path';
+        }
+        $cols[] = 'updated_at';
+
+        return implode(',', $cols);
+    }
+
     /** GET /chat/messages — latest, ?after=ID (poll), ?before=ID (scroll up). */
     public function index(Request $request): JsonResponse
     {
@@ -42,7 +58,7 @@ class ChatController extends Controller
         $after = (int) $request->query('after', 0);
         $before = (int) $request->query('before', 0);
 
-        $query = ChatMessage::query()->with('user:id,username,name_first,root_admin,avatar_path,updated_at');
+        $query = ChatMessage::query()->with('user:' . $this->userSummaryColumns());
         if ($after > 0) {
             $messages = $query->where('id', '>', $after)->orderBy('id')->limit(50)->get();
         } elseif ($before > 0) {
@@ -100,7 +116,7 @@ class ChatController extends Controller
         if (preg_match_all('/@([A-Za-z0-9._\-]{2,24})/', $body, $m)) {
             $mentionNames = array_slice(array_unique($m[1]), 0, 10);
         }
-        $mentionIds = User::query()->withoutGlobalScope('sano_user_isolation')
+        $mentionIds = User::query()->withoutGlobalScope('sano_user_isolation')->withoutGlobalScope('panel_role_isolation')
             ->whereIn('username', $mentionNames)->pluck('id')->all();
 
         $message = ChatMessage::query()->create([
@@ -109,7 +125,7 @@ class ChatController extends Controller
             'mentions' => $mentionIds ?: null,
         ]);
 
-        $fresh = $message->load('user:id,username,name_first,root_admin');
+        $fresh = $message->load('user:' . $this->userSummaryColumns());
 
         return new JsonResponse(['message' => $this->decorate(collect([$fresh]), $user)[0]], 201);
     }
@@ -164,7 +180,7 @@ class ChatController extends Controller
         if (mb_strlen($q) < 1) {
             return new JsonResponse(['users' => []]);
         }
-        $users = User::query()->withoutGlobalScope('sano_user_isolation')
+        $users = User::query()->withoutGlobalScope('sano_user_isolation')->withoutGlobalScope('panel_role_isolation')
             ->where('username', 'like', $q . '%')
             ->orderBy('username')
             ->limit(8)
@@ -190,7 +206,7 @@ class ChatController extends Controller
         if (!in_array((int) $data['minutes'], self::MUTE_MINUTES, true)) {
             return new JsonResponse(['error' => 'Durasi ga valid'], 422);
         }
-        $target = User::query()->withoutGlobalScope('sano_user_isolation')->find($userId);
+        $target = User::query()->withoutGlobalScope('sano_user_isolation')->withoutGlobalScope('panel_role_isolation')->find($userId);
         if (!$target) {
             return new JsonResponse(['error' => 'User ga ada'], 404);
         }
