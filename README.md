@@ -25,42 +25,45 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.1.3`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.1.4`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
+**Cara paling cepat**
 ```bash
-# 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-install.sh | sudo bash
+```
+Installer langsung tanya di terminal:
+1. deteksi panel,
+2. tampilkan daftar admin `root_admin=1`,
+3. **ID Admin Utama wajib diketik** (tanpa default),
+4. **Link Shop Bot wajib diisi** (tanpa default),
+5. konfirmasi, lalu pasang **tema + roles + gembok**.
 
-# 2. lihat rencana, tidak mengubah file
+**Non-interaktif**
+```bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-install.sh | sudo bash -s -- --all --main-admin-id 6 --shop-url "https://t.me/toko-kamu" --yes
+```
+Tema saja: tambah `--theme-only`.
+
+**Audit / dry-run**
+```bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-install.sh -o /tmp/pti.sh
 bash /tmp/pti.sh --dry-run
-
-# 3. install
-sudo bash /tmp/pti.sh --yes --shop-url "https://t.me/toko-kamu"
+sudo bash /tmp/pti.sh
 ```
 
-**Link Shop Bot wajib diisi** dan tidak ada default. Tanpa `--yes`, installer terus bertanya sampai link valid. Non-interaktif wajib tambah `--shop-url "https://..."`, kalau tidak ada install dibatalkan.
-Link disimpan di `public/assets/custom-theme-config.js` dan dibaca `custom-orb.js`. Link Developer tidak diubah.
-
-Sekali jalan tema + roles + gembok (non-interaktif):
+**Uninstall**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-install.sh | sudo bash -s -- --all --main-admin-id 6 --shop-url "https://t.me/toko-kamu" --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-uninstall.sh | sudo bash
 ```
-Tema saja:
-```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-install.sh | sudo bash -s -- --shop-url "https://t.me/toko-kamu" --yes
-```
-Uninstall tema + roles + gembok:
-```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-uninstall.sh | sudo bash -s -- --all --yes
-```
-Tambah `--purge-all` kalau tabel/kolom roles ikut dihapus.
+Default cabut **tema + roles + gembok** (data role disimpan). `--purge-all` untuk hapus tabel/kolom roles, `--theme-only` untuk cabut tema saja.
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.1.3
+--ref REF              tag lain, mis. v1.1.4
 --shop-url URL         link Shop Bot (wajib, tidak ada default)
 --all                  tema + roles + gembok/protect sekaligus (wajib --main-admin-id)
+--theme-only           pasang tema saja, tanpa roles/gembok
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
 --no-verify            lewati verifikasi SHA256SUMS
@@ -238,7 +241,7 @@ Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 **Kalau dulu install lewat `quick-install.sh`** (tidak punya folder repo), pakai ini:
 ```bash
 # lihat rencana dulu
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-uninstall.sh -o /tmp/ptu.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/quick-uninstall.sh -o /tmp/ptu.sh
 bash /tmp/ptu.sh --dry-run
 
 # hapus tema + backend musik/leaderboard/widget/orb admin
@@ -274,7 +277,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Masalah | Solusi |
 |---|---|
 | `[!] Panel ga ketemu` | Jalanin pakai `PANEL_DIR=/lokasi/panel sudo -E ./install.sh` |
-| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
+| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.4/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
 | Server status kuning + leaderboard 0 online | Bukan tema. Wings/node belum konek ke panel. Cek `sudo -u www-data php artisan leaderboard:collect -v`, `crontab -u www-data -l`, `systemctl status cron`, `systemctl status wings --no-pager`. Kalau collector bilang gagal ke Wings: cek FQDN node, port, token, firewall, SSL |
 | Tema muncul separo / lama | Cache view: `sudo -u www-data php artisan view:clear` + purge cache browser/Cloudflare |
 | Orb player ga mau muter lagu | Format harus mp3/m4a/ogg/wav/flac/aac dan ukuran maks 64 MB per file |

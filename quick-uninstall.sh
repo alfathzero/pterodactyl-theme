@@ -4,13 +4,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.3/quick-uninstall.sh -o /tmp/ptu.sh
+#pterodactyl-theme/v1.1.4/quick-uninstall.sh -o /tmp/ptu.sh
 #    bash /tmp/ptu.sh --dry-run
 #    sudo bash /tmp/ptu.sh --yes
 #
 #  Flag:
 #    --panel DIR       lokasi panel (default /var/www/pterodactyl)
-#    --ref REF         tag yang dipakai (default v1.1.3)
+#    --ref REF         tag yang dipakai (default v1.1.4)
 #    --edge            pakai branch main
 #    --chat            sekalian cabut Chat Room (tabel chat_* ditanya lagi)
 #    --purge-chat      cabut Chat Room + DROP tabel chat_* (pesan hilang)
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.3"
+DEFAULT_REF="v1.1.4"
 DEFAULT_PANEL="/var/www/pterodactyl"
 
 REF="$DEFAULT_REF"
@@ -36,6 +36,8 @@ DO_PROFILE=0
 PURGE_MUSIC=0
 DO_ROLES=0
 PURGE_ROLES=0
+THEME_ONLY=0
+MODE_SET=0
 
 log()  { printf '%s\n' "$*"; }
 warn() { printf '[!] %s\n' "$*" >&2; }
@@ -44,9 +46,11 @@ die()  { printf '[x] %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'EOF'
 quick-uninstall.sh — hapus pterodactyl-theme
+  Tanpa flag = cabut tema + roles + gembok (data role disimpan).
 
   --panel DIR       lokasi panel (default /var/www/pterodactyl)
-  --ref REF         tag yang dipakai (default v1.1.3)
+  --ref REF         tag yang dipakai (default v1.1.4)
+  --theme-only      cabut tema saja, roles tetap terpasang
   --edge            pakai branch main
   --chat            cabut Chat Room (tabel ditanya lagi)
   --purge-chat      cabut Chat Room + drop tabel chat_*
@@ -69,10 +73,11 @@ while [ $# -gt 0 ]; do
     --chat) DO_CHAT=1 ;;
     --purge-chat) DO_CHAT=1; PURGE_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
-    --roles) DO_ROLES=1 ;;
-    --purge-roles) DO_ROLES=1; PURGE_ROLES=1 ;;
-    --all) DO_ROLES=1 ;;
-    --purge-all) DO_ROLES=1; PURGE_ROLES=1 ;;
+    --roles) DO_ROLES=1; MODE_SET=1 ;;
+    --purge-roles) DO_ROLES=1; PURGE_ROLES=1; MODE_SET=1 ;;
+    --all) DO_ROLES=1; MODE_SET=1 ;;
+    --purge-all) DO_ROLES=1; PURGE_ROLES=1; MODE_SET=1 ;;
+    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; MODE_SET=1 ;;
     --purge-music) PURGE_MUSIC=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --yes|-y) ASSUME_YES=1 ;;
@@ -81,6 +86,10 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# Tanpa flag = cabut tema + roles + gembok (aman: tetap ada konfirmasi).
+if [ "$MODE_SET" = "0" ]; then
+  DO_ROLES=1
+fi
 
 # ---------- deteksi panel ----------
 if [ ! -f "$PANEL/artisan" ]; then
@@ -154,8 +163,8 @@ if [ "$DRY_RUN" = "1" ]; then
 fi
 
 if [ "$ASSUME_YES" != "1" ]; then
-  if [ -r /dev/tty ]; then
-    printf 'Lanjut hapus tema? [y/N] '
+  if (exec </dev/tty) 2>/dev/null; then
+    printf 'Lanjut hapus %s? [y/N] ' "$([ "$DO_ROLES" = "1" ] && echo 'tema + roles + gembok' || echo 'tema')"
     read -r answer < /dev/tty || answer=""
     case "$answer" in y|Y|yes|YES) ;; *) die "dibatalkan" ;; esac
   else

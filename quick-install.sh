@@ -5,13 +5,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.3/quick-install.sh -o /tmp/pti.sh
+#pterodactyl-theme/v1.1.4/quick-install.sh -o /tmp/pti.sh
 #    bash /tmp/pti.sh --dry-run
 #    sudo bash /tmp/pti.sh --yes
 #
 #  Flag:
 #    --panel DIR        lokasi panel (default /var/www/pterodactyl)
-#    --ref REF          tag/commit yang dipakai (default v1.1.3)
+#    --ref REF          tag/commit yang dipakai (default v1.1.4)
 #    --edge             pakai branch main (tanpa jaminan stabil)
 #    --sha256 HASH      cek sha256 tarball manual (opsional)
 #    --no-verify        lewati verifikasi SHA256SUMS
@@ -30,7 +30,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.3"
+DEFAULT_REF="v1.1.4"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -49,6 +49,8 @@ SKIP_MUSIC="${SKIP_MUSIC:-0}"
 SKIP_LEADERBOARD="${SKIP_LEADERBOARD:-0}"
 SKIP_WIDGETS="${SKIP_WIDGETS:-0}"
 DO_ALL=0
+THEME_ONLY=0
+MODE_SET=0
 SHOP_URL=""
 SHOP_URL_SET=0
 
@@ -83,20 +85,59 @@ require_shop() {
     esac
   done
 }
+list_admins() {
+  php "$PANEL/artisan" tinker --execute='foreach (Pterodactyl\Models\User::where("root_admin", 1)->orderBy("id")->get(["id", "username"]) as $u) { echo $u->id . "\t" . $u->username . "\n"; }' 2>/dev/null | grep -E '^[0-9]+' || true
+}
+admin_ok() {
+  PT_MAIN_ID="$1" php "$PANEL/artisan" tinker --execute='$u = Pterodactyl\Models\User::find((int) getenv("PT_MAIN_ID")); echo ($u && $u->root_admin) ? "1" : "0";' 2>/dev/null | tail -n1
+}
+require_main_admin() {
+  while :; do
+    if [ -n "$MAIN_ADMIN_ID" ]; then
+      case "$MAIN_ADMIN_ID" in
+        ''|*[!0-9]*) die "--main-admin-id harus angka (ID user)." ;;
+      esac
+      [ "$MAIN_ADMIN_ID" -gt 0 ] || die "--main-admin-id harus lebih besar dari 0."
+      [ "$(admin_ok "$MAIN_ADMIN_ID")" = "1" ] || die "User ID $MAIN_ADMIN_ID bukan root_admin / tidak ditemukan."
+      return 0
+    fi
+    if [ "$ASSUME_YES" = "1" ] || ! (exec </dev/tty) 2>/dev/null; then
+      die "ID Admin Utama wajib diisi. Pakai --main-admin-id N (tidak ada default)."
+    fi
+    printf '\nAdmin terdeteksi (root_admin):\n'
+    list_admins | while IFS= read -r line; do
+      printf '  ID %s\n' "$line"
+    done
+    printf '\nID Admin Utama: '
+    IFS= read -r MAIN_ADMIN_ID < /dev/tty || die "ID Admin Utama wajib diisi."
+    case "$MAIN_ADMIN_ID" in
+      ''|*[!0-9]*) warn "ID harus angka."; MAIN_ADMIN_ID=""; continue ;;
+    esac
+    [ "$MAIN_ADMIN_ID" -gt 0 ] || { warn "ID harus lebih besar dari 0."; MAIN_ADMIN_ID=""; continue; }
+    if [ "$(admin_ok "$MAIN_ADMIN_ID")" != "1" ]; then
+      warn "ID $MAIN_ADMIN_ID bukan root_admin / tidak ditemukan."
+      MAIN_ADMIN_ID=""
+      continue
+    fi
+    return 0
+  done
+}
 
 usage() {
   cat <<'EOF'
 quick-install.sh — installer instan pterodactyl-theme
+  Tanpa flag = tema + roles + gembok, lalu tanya ID admin + link shop.
 
   --panel DIR        lokasi panel (default /var/www/pterodactyl)
-  --ref REF          tag yang dipakai (default v1.1.3)
+  --ref REF          tag yang dipakai (default v1.1.4)
   --shop-url URL     link Shop Bot (wajib, tidak ada default)
-  --all              pasang tema + roles + gembok/protect sekaligus
+  --all              tema + roles + gembok/protect sekaligus
+  --theme-only       pasang tema saja, tanpa roles/gembok
   --edge             pakai branch main (tanpa jaminan stabil)
   --sha256 HASH      cek sha256 tarball manual
   --no-verify        lewati verifikasi SHA256SUMS
   --dry-run          cuma tampilkan rencana, tidak mengubah apa pun
-  --yes              non-interaktif
+  --yes              non-interaktif (wajib --main-admin-id + --shop-url)
   --skip-music --skip-leaderboard --skip-widgets
   --chat             pasang Chat Room setelah tema
   --profile          pasang Foto Profil setelah tema
@@ -110,7 +151,8 @@ while [ $# -gt 0 ]; do
     --panel) shift; [ $# -gt 0 ] || die "--panel butuh nilai"; PANEL="$1" ;;
     --ref) shift; [ $# -gt 0 ] || die "--ref butuh nilai"; REF="$1" ;;
     --shop-url) shift; [ $# -gt 0 ] || die "--shop-url butuh nilai"; SHOP_URL="$1"; SHOP_URL_SET=1 ;;
-    --all) DO_ALL=1; DO_ROLES=1 ;;
+    --all) DO_ALL=1; DO_ROLES=1; MODE_SET=1 ;;
+    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; MODE_SET=1 ;;
     --edge) REF="main" ;;
     --sha256) shift; [ $# -gt 0 ] || die "--sha256 butuh nilai"; SHA256_EXPECT="$1" ;;
     --no-verify) NO_VERIFY=1 ;;
@@ -121,7 +163,7 @@ while [ $# -gt 0 ]; do
     --skip-widgets) SKIP_WIDGETS=1 ;;
     --chat) DO_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
-    --roles) DO_ROLES=1 ;;
+    --roles) DO_ROLES=1; MODE_SET=1 ;;
     --main-admin-id) shift; [ $# -gt 0 ] || die "--main-admin-id butuh nilai"; MAIN_ADMIN_ID="$1" ;;
     --main-admin-id=*) MAIN_ADMIN_ID="${1#*=}" ;;
     --help|-h) usage; exit 0 ;;
@@ -129,6 +171,11 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# Tanpa flag + interaktif = all-in-one (tema + roles + gembok).
+# Mode --yes tanpa flag tetap tema saja supaya otomasi lama tidak pecah.
+if [ "$MODE_SET" = "0" ] && [ "$ASSUME_YES" = "0" ]; then
+  DO_ALL=1; DO_ROLES=1
+fi
 
 # ---------- deteksi panel ----------
 if [ ! -f "$PANEL/artisan" ]; then
@@ -144,25 +191,9 @@ fi
 [ -f "$PANEL/artisan" ] || die "$PANEL bukan folder panel Pterodactyl"
 PANEL="$(cd "$PANEL" && pwd)"
 
-if [ "$DO_ROLES" = "1" ]; then
-  [ -n "$MAIN_ADMIN_ID" ] || die "--roles butuh --main-admin-id N (ID user Owner Panel). Tidak ada default."
-  case "$MAIN_ADMIN_ID" in
-    ''|*[!0-9]*) die "--main-admin-id harus angka (ID user)." ;;
-  esac
-  [ "$MAIN_ADMIN_ID" -gt 0 ] || die "--main-admin-id harus lebih besar dari 0."
-fi
-
 # ---------- link Shop Bot: wajib diisi, tidak ada default ----------
 CFG_REL="public/assets/custom-theme-config.js"
 CFG_FILE="$PANEL/$CFG_REL"
-
-# ---------- link shop wajib: gagal cepat sebelum download ----------
-if [ "$DRY_RUN" = "0" ] && { [ "$ASSUME_YES" = "1" ] || ! (exec </dev/tty) 2>/dev/null; }; then
-  if [ "$SHOP_URL_SET" != "1" ] || [ -z "${SHOP_URL//[[:space:]]/}" ]; then
-    die "Link Shop Bot wajib diisi. Pakai --shop-url \"https://...\" (tidak ada default)."
-  fi
-  validate_shop "$SHOP_URL"
-fi
 # ---------- syarat dasar ----------
 for bin in curl tar sha256sum php python3 crontab; do
   command -v "$bin" >/dev/null 2>&1 || die "'$bin' tidak terpasang"
@@ -185,7 +216,18 @@ if [ -n "$PHPV" ]; then
 fi
 FREE_KB="$(df -Pk /tmp | awk 'NR==2 {print $4}')"
 [ "${FREE_KB:-0}" -ge 300000 ] || die "Ruang /tmp kurang dari 300 MB"
-
+# ---------- mode + input wajib ----------
+log ""
+log "=== Pterodactyl Theme Installer ==="
+log "  Panel : $PANEL (v${VER:-?})"
+log "  Mode  : $([ "$DO_ROLES" = "1" ] && echo 'Tema + Roles + Gembok' || echo 'Tema saja')"
+log ""
+if [ "$DRY_RUN" = "0" ]; then
+  if [ "$DO_ROLES" = "1" ]; then
+    require_main_admin
+  fi
+  require_shop
+fi
 # ---------- kerja di temp ----------
 TMP="$(mktemp -d /tmp/pti.XXXXXX)"
 BK="$TMP/backup"
@@ -292,9 +334,8 @@ if [ "$DRY_RUN" = "1" ]; then
   exit 0
 fi
 
-require_shop
 if [ "$ASSUME_YES" != "1" ]; then
-  if [ -r /dev/tty ]; then
+  if (exec </dev/tty) 2>/dev/null; then
     printf 'Lanjut install? Link Shop: %s [y/N] ' "$SHOP_URL"
     read -r answer < /dev/tty || answer=""
     case "$answer" in y|Y|yes|YES) ;; *) die "dibatalkan" ;; esac
