@@ -4,13 +4,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.1/quick-uninstall.sh -o /tmp/ptu.sh
+#pterodactyl-theme/v1.1.3/quick-uninstall.sh -o /tmp/ptu.sh
 #    bash /tmp/ptu.sh --dry-run
 #    sudo bash /tmp/ptu.sh --yes
 #
 #  Flag:
 #    --panel DIR       lokasi panel (default /var/www/pterodactyl)
-#    --ref REF         tag yang dipakai (default v1.1.1)
+#    --ref REF         tag yang dipakai (default v1.1.3)
 #    --edge            pakai branch main
 #    --chat            sekalian cabut Chat Room (tabel chat_* ditanya lagi)
 #    --purge-chat      cabut Chat Room + DROP tabel chat_* (pesan hilang)
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.1"
+DEFAULT_REF="v1.1.3"
 DEFAULT_PANEL="/var/www/pterodactyl"
 
 REF="$DEFAULT_REF"
@@ -46,13 +46,15 @@ usage() {
 quick-uninstall.sh — hapus pterodactyl-theme
 
   --panel DIR       lokasi panel (default /var/www/pterodactyl)
-  --ref REF         tag yang dipakai (default v1.1.1)
+  --ref REF         tag yang dipakai (default v1.1.3)
   --edge            pakai branch main
   --chat            cabut Chat Room (tabel ditanya lagi)
   --purge-chat      cabut Chat Room + drop tabel chat_*
   --profile         cabut Foto Profil
   --roles           cabut Panel Roles + isolasi (data disimpan)
   --purge-roles     cabut roles + DROP tabel/kolom buatan installer
+  --all             cabut tema + roles + gembok/protect (data role disimpan)
+  --purge-all       seperti --all + DROP tabel/kolom roles
   --purge-music     hapus folder storage/app/music
   --dry-run         cuma tampilkan rencana
   --yes             non-interaktif
@@ -69,6 +71,8 @@ while [ $# -gt 0 ]; do
     --profile) DO_PROFILE=1 ;;
     --roles) DO_ROLES=1 ;;
     --purge-roles) DO_ROLES=1; PURGE_ROLES=1 ;;
+    --all) DO_ROLES=1 ;;
+    --purge-all) DO_ROLES=1; PURGE_ROLES=1 ;;
     --purge-music) PURGE_MUSIC=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --yes|-y) ASSUME_YES=1 ;;

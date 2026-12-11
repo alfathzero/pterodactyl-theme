@@ -14,8 +14,8 @@ Dibuat buat **alfa-marketdua-officialss.alfamarket2.my.id** — bebas dipakai ul
 | 🧩 Widget Dashboard | 4 kartu glass di atas daftar server: **🌐 Status Jaringan** (total/online/offline + sparkline 60 menit), **🖥️ Server Saya** (status online + klik ke console, list bisa di-scroll), **📊 Kuota Resource** (RAM/disk terpakai; kalau limit 0 tampil badge "Unlimited" tanpa bar penuh), **👥 Traffic Pengunjung** (pengunjung online 5 menit terakhir, pengunjung hari ini, jumlah kunjungan, pengunjung 7 hari, sparkline 24 jam). Plus **island pengumuman/promo** ala pil iPhone yang bisa diatur dari `/admin` → Widget & Pengumuman: tap buat buka detail, tombol **X** buat hapus pengumuman buat user itu, tampil di **dashboard dan semua halaman server** (console, files, dll), lengkap dengan **notifikasi browser** (user diminta izin; notif muncul sekali per pengumuman, klik notif fokus ke panel + buka island) |
 | 🧑 Foto Profil | Setiap user (biasa + admin) bisa **upload foto profil** dari halaman `/account`. Foto di-crop otomatis jadi kotak 256×256, muncul di **chat room** (avatar bulat per pesan) dan **navbar** (ganti ikon akun). Format jpg/png/webp/gif, maks 2 MB. Disimpan privat di `storage/app/private/avatars/`. Butuh `profile-install.sh` (nyentuh migration + route + User model) |
 | 🏆 Leaderboard | Ikon trophy di navbar dashboard → modal **Top 10/20 server** berdasarkan pemakaian **CPU / RAM / Disk** live. Global semua server panel, server offline disembunyikan, auto-refresh 10 detik. Data dikumpulkan background tiap menit lewat `leaderboard:collect` |
-| 👥 Panel Roles | **Opt-in** lewat `--roles --main-admin-id N`. 3 level admin (**Admin Panel / Partner Panel / Owner Panel**) + isolasi user & server: admin non-utama cuma lihat akun/server miliknya + buatannya. Admin Utama pegang semua akses. Butuh `roles-install.sh` |
-| 🎧 Orb Menu | Satu orb melayang pojok kanan bawah (tap → mekar 4 bola): **💬 Chat Room**, **🛍️ Shop Bot** (`@Auto_Order_By_Alfa_bot`, ikon pakai foto profil bot), **✈️ Developer Telegram** (link + nama dev), **🎵 Musik**. Orb muncul di semua halaman panel **termasuk `/admin`**. Player musik: play/pause, stop, next/prev, bar progress bisa di-seek. **Playlist per akun** (bukan global): tiap akun cuma lihat lagu yang dia upload sendiri, tetap sinkron lintas device. Upload/hapus dari orb, file privat di `storage/app/music`, kuota 25 lagu / 300 MB per akun |
+| 👥 Panel Roles + Gembok | **Opt-in** lewat `--all` atau `--roles --main-admin-id N`. 3 level admin (**Admin Panel / Partner Panel / Owner Panel**) + isolasi user & server: admin non-utama cuma lihat akun/server miliknya + buatannya. Menu sensitif (Settings, Database, Locations, Nodes, Mounts, Nests, Application API) dikunci 🔒 untuk non-utama. Admin Utama pegang semua akses. Butuh `roles-install.sh` |
+| 🎧 Orb Menu | Satu orb melayang pojok kanan bawah (tap → mekar 4 bola): **💬 Chat Room**, **🛍️ Shop Bot** (link diisi manual saat install, ikon toko SVG netral), **✈️ Developer Telegram** (link + nama dev), **🎵 Musik**. Orb muncul di semua halaman panel **termasuk `/admin`**. Player musik: play/pause, stop, next/prev, bar progress bisa di-seek. **Playlist per akun** (bukan global): tiap akun cuma lihat lagu yang dia upload sendiri, tetap sinkron lintas device. Upload/hapus dari orb, file privat di `storage/app/music`, kuota 25 lagu / 300 MB per akun |
 | 💬 Chat Room | Chat global pake identitas akun. **Semua user login bisa kirim pesan** (maks 2000 karakter, rate limit 40/menit). Admin bisa hapus pesan & mute user (username + avatar + badge ADMIN). Polling 2.5 detik, emoji reaksi (6), **@mention** autocomplete, hapus pesan (diri/admin), **mute user** (10m/1j/24j, admin only), online count, anti-spam & rate-limit, XSS-safe. **Notifikasi browser** (tab background) + suara + badge unread. **Auto-prune: pesan >24 jam kehapus otomatis** (cron, bisa diatur `--hours=`). Butuh `chat-install.sh` (nyentuh app code + DB) |
 | 📁 Files & halaman lain | Background gradient gelap, nav glass, tombol membulat + hover lift, baris file ngaca halus, animasi masuk berjenjang, highlight table |
 
@@ -25,32 +25,42 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.1.2`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.1.3`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 ```bash
 # 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.2/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-install.sh -o /tmp/pti.sh
 
 # 2. lihat rencana, tidak mengubah file
 bash /tmp/pti.sh --dry-run
 
 # 3. install
-sudo bash /tmp/pti.sh --yes
+sudo bash /tmp/pti.sh --yes --shop-url "https://t.me/toko-kamu"
 ```
 
-Tanpa `--yes`, installer nanya **Link Shop Bot** (Enter = pakai default/config lama). Non-interaktif: tambah `--shop-url "https://t.me/..."`.
+**Link Shop Bot wajib diisi** dan tidak ada default. Tanpa `--yes`, installer terus bertanya sampai link valid. Non-interaktif wajib tambah `--shop-url "https://..."`, kalau tidak ada install dibatalkan.
 Link disimpan di `public/assets/custom-theme-config.js` dan dibaca `custom-orb.js`. Link Developer tidak diubah.
 
-Sekali jalan (non-interaktif):
+Sekali jalan tema + roles + gembok (non-interaktif):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.2/quick-install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-install.sh | sudo bash -s -- --all --main-admin-id 6 --shop-url "https://t.me/toko-kamu" --yes
 ```
+Tema saja:
+```bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-install.sh | sudo bash -s -- --shop-url "https://t.me/toko-kamu" --yes
+```
+Uninstall tema + roles + gembok:
+```bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-uninstall.sh | sudo bash -s -- --all --yes
+```
+Tambah `--purge-all` kalau tabel/kolom roles ikut dihapus.
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.1.2
---shop-url URL         link Shop Bot (default link tema)
+--ref REF              tag lain, mis. v1.1.3
+--shop-url URL         link Shop Bot (wajib, tidak ada default)
+--all                  tema + roles + gembok/protect sekaligus (wajib --main-admin-id)
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
 --no-verify            lewati verifikasi SHA256SUMS
@@ -228,7 +238,7 @@ Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 **Kalau dulu install lewat `quick-install.sh`** (tidak punya folder repo), pakai ini:
 ```bash
 # lihat rencana dulu
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.2/quick-uninstall.sh -o /tmp/ptu.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/quick-uninstall.sh -o /tmp/ptu.sh
 bash /tmp/ptu.sh --dry-run
 
 # hapus tema + backend musik/leaderboard/widget/orb admin
@@ -264,7 +274,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Masalah | Solusi |
 |---|---|
 | `[!] Panel ga ketemu` | Jalanin pakai `PANEL_DIR=/lokasi/panel sudo -E ./install.sh` |
-| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.2/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
+| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.3/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
 | Server status kuning + leaderboard 0 online | Bukan tema. Wings/node belum konek ke panel. Cek `sudo -u www-data php artisan leaderboard:collect -v`, `crontab -u www-data -l`, `systemctl status cron`, `systemctl status wings --no-pager`. Kalau collector bilang gagal ke Wings: cek FQDN node, port, token, firewall, SSL |
 | Tema muncul separo / lama | Cache view: `sudo -u www-data php artisan view:clear` + purge cache browser/Cloudflare |
 | Orb player ga mau muter lagu | Format harus mp3/m4a/ogg/wav/flac/aac dan ukuran maks 64 MB per file |
@@ -348,7 +358,7 @@ uninstall.sh          restore tema dari backup
 - `templates/base-core.blade.php` mengandung blok **SANO NEON** (toast "Selamat Pagi/Siang/Malam, Hai <user> 👋" neon) di dalam `@section('container')`. Mau buang? Hapus bagian di antara `{{-- START: SANO NEON --}}` sampai `{{-- END: SANO NEON --}}`.
 - Playlist musik sekarang **per akun dan disimpan di server** (`storage/app/music/playlist.json`). File lagu privat, hanya bisa di-stream lewat `/music/stream/{file}` setelah login dan hanya oleh pemiliknya (admin utama boleh moderasi). Kuota 25 lagu / 300 MB per akun.
 - File lagu lama dari versi publik otomatis dimigrasi ke storage privat dengan `owner_id: 0` (tersembunyi). Untuk mengklaim/menghapusnya, edit `playlist.json` atau jalankan `music-uninstall.sh --purge-files`.
-- Link Shop Bot diatur di `public/assets/custom-theme-config.js` (`window.PTERO_CFG.shopUrl`), fallback ke `assets/custom-orb.js` (`SHOP_URL`). Ikon shop sekarang SVG toko bawaan di `custom-orb.js` (tidak bawa foto profil bot). Link Developer (`TG_URL`) tetap di `custom-orb.js`.
+- Link Shop Bot wajib diisi saat install dan disimpan di `public/assets/custom-theme-config.js` (`window.PTERO_CFG.shopUrl`). Tidak ada default: kalau kosong, tombol shop tidak ditampilkan. Ikon shop sekarang SVG toko bawaan di `custom-orb.js` (tidak bawa foto profil bot). Link Developer (`TG_URL`) tetap di `custom-orb.js`.
 - **Foto profil**: setiap user bisa upload dari halaman `/account` (kartu "Foto Profil" paling atas). Foto di-crop center + resize ke 256×256 JPEG via GD, disimpan di `storage/app/private/avatars/{user_id}.jpg` (privat, butuh login buat akses lewat `/profile/avatar/{id}`). Avatar otomatis muncul di **chat room** (avatar bulat per pesan, fallback inisial gradient kalau belum upload) dan **navbar** (ganti ikon akun). Admin bisa lihat avatar user lain, user biasa cuma bisa lihat sendiri. `profile-install.sh` menambahkan migration (`avatar_path` di tabel `users`), controller `ProfileAvatarController`, route `routes/profile.php`, dan patch `User.php` (fillable + accessor `avatar_url`). Butuh `php-gd`.
 
 - Widget dashboard ambil data dari satu endpoint `/widgets/data` (cache global 60 detik). Status online ikut cache `leaderboard.json`; history sparkline di `storage/app/leaderboard-history.json` (60 titik terakhir, ditulis collector tiap menit). Pengumuman disimpan di `storage/app/announcement.json` dan diedit dari `/admin` → **Widget & Pengumuman**. Traffic pengunjung dihitung middleware `TrackVisitor` dan disimpan di Redis.

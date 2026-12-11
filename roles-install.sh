@@ -99,7 +99,8 @@ if [ "$DRY_RUN" = "1" ]; then
   log "  - backup file panel ke *.bak-roles"
   log "  - pasang trait isolasi di User.php + Server.php"
   log "  - pasang AdminRoleGuard di /admin dan /api/application"
-  log "  - pasang route /admin/roles (kalau belum ada)"
+  log "  - pasang route /admin/roles + menu Roles"
+  log "  - pasang gembok sidebar untuk admin non-utama"
   log "  - pasang gate create/update/delete user"
   log "  - set PANEL_MAIN_ADMIN_ID=$MAIN_ID di .env + config"
   log "  - migrate tabel panel_roles + kolom users.panel_role_id/creator_id"
@@ -176,6 +177,7 @@ for rel in \
   app/Http/Controllers/Admin/Servers/CreateServerController.php \
   app/Http/Controllers/Admin/Servers/ServerTransferController.php \
   app/Services/Servers/BuildModificationService.php \
+  resources/views/layouts/admin.blade.php \
   config/pterodactyl.php
 do
   backup_file "$PANEL_DIR/$rel"
@@ -616,6 +618,69 @@ elif "'main_admin_id' => 6" in src or '"main_admin_id" => 6' in src:
                  src, count=1)
     save(p, original, src)
     changes.append('config/pterodactyl.php(main)')
+# 9. Sidebar admin: menu Roles + gembok untuk admin non-utama.
+p, src = read('resources/views/layouts/admin.blade.php')
+if src is not None and 'THEME-ROLES-LOCK START' not in src:
+    original = src
+    block = r'''
+{{-- THEME-ROLES-LOCK START --}}
+@php
+    $__ptUser = auth()->user();
+    $__ptIsMain = \Pterodactyl\Support\MainAdmin::is($__ptUser);
+    $__ptLevel = ($__ptUser && method_exists($__ptUser, 'panelRoleLevel')) ? (int) $__ptUser->panelRoleLevel() : 0;
+@endphp
+@unless ($__ptIsMain)
+<style>
+.menu-locked { color:#6c757d !important; cursor:not-allowed; opacity:.6; pointer-events:none; display:block; padding:12px 15px; }
+.menu-lock-icon { margin-left:6px; font-size:.9em; }
+</style>
+@endunless
+<script>
+(function () {
+  var isMain = {{ $__ptIsMain ? 'true' : 'false' }};
+  var level = {{ (int) $__ptLevel }};
+  var rolesUrl = @json(url('/admin/roles'));
+  function lockLink(a) {
+    var li = a.closest('li') || a.parentElement;
+    if (!li || li.querySelector('.menu-locked')) return;
+    var s = document.createElement('span');
+    s.className = 'menu-locked';
+    s.innerHTML = a.innerHTML + ' <i class="fa fa-lock menu-lock-icon"></i>';
+    if (a.parentNode) a.parentNode.replaceChild(s, a);
+    li.classList.remove('active');
+  }
+  function addRolesMenu() {
+    if (document.querySelector('a[href$="/admin/roles"]')) return;
+    var users = document.querySelector('a[href$="/admin/users"]');
+    if (!users) return;
+    var li = users.closest('li');
+    if (!li) return;
+    var item = document.createElement('li');
+    item.innerHTML = '<a href="' + rolesUrl + '"><i class="fa fa-shield"></i> <span>Roles</span></a>';
+    li.parentNode.insertBefore(item, li.nextSibling);
+  }
+  function run() {
+    addRolesMenu();
+    if (isMain) return;
+    ['/admin/settings','/admin/api','/admin/databases','/admin/locations','/admin/nodes','/admin/mounts','/admin/nests'].forEach(function (path) {
+      document.querySelectorAll('a[href$="' + path + '"]').forEach(lockLink);
+    });
+    if (level < 2) {
+      document.querySelectorAll('a[href$="/admin/roles"]').forEach(lockLink);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+})();
+</script>
+{{-- THEME-ROLES-LOCK END --}}
+'''
+    if '</body>' in src:
+        src = src.replace('</body>', block + '\n</body>', 1)
+    else:
+        src = src + block
+    save(p, original, src)
+    changes.append('layouts/admin.blade.php(gembok)')
 
 print(','.join(changes) if changes else 'tidak ada (sudah ter-patch)')
 PYEOF

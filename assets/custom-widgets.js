@@ -3,6 +3,8 @@
 (function () {
   'use strict';
 
+  var CFG = window.PTERO_CFG || {};
+  var SHOP_URL = CFG.shopUrl || '';
   var ENDPOINT = '/widgets/data';
   var ANNOUNCEMENT_ENDPOINT = '/widgets/announcement';
   var POLL_MS = 60000;
@@ -1000,11 +1002,13 @@
     if (!servers.length) {
       var empty = el('div', 'dw-empty');
       empty.appendChild(el('span', null, 'Belum punya server.'));
-      var link = el('a', null, 'Order di Shop Bot →');
-      link.href = 'https://t.me/Auto_Order_By_Alfa_bot';
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      empty.appendChild(link);
+      if (SHOP_URL) {
+        var link = el('a', null, 'Order di Shop Bot →');
+        link.href = SHOP_URL;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        empty.appendChild(link);
+      }
       cardNode.appendChild(empty);
       return cardNode;
     }

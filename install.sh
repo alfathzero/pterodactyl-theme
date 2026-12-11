@@ -15,6 +15,9 @@
 #     SKIP_LEADERBOARD=1 ./install.sh
 #  Skip widget dashboard:
 #     SKIP_WIDGETS=1 ./install.sh
+#  Link Shop Bot wajib (tanpa default):
+#     SHOP_URL="https://t.me/toko-kamu" ./install.sh
+#  Kalau dijalankan di terminal, installer akan menanyakan link.
 #  Setelah install, jalankan juga profile-install.sh (foto profil):
 #     sudo ./profile-install.sh
 # ============================================================
@@ -35,10 +38,36 @@ for f in custom-auth-3d.css custom-auth-3d.js custom-stats.js custom-anim.css cu
   cp "$REPO_DIR/assets/$f" "$PANEL_DIR/public/assets/$f"
 done
 
-# 1b. config toko (link Shop Bot) — jangan timpa kalau sudah ada
+# 1b. config toko (link Shop Bot) — wajib diisi, tanpa default
 CFG_FILE="$PANEL_DIR/public/assets/custom-theme-config.js"
-if [ ! -f "$CFG_FILE" ]; then
-  printf '%s\n' 'window.PTERO_CFG = { shopUrl: "https://t.me/Auto_Order_By_Alfa_bot" };' > "$CFG_FILE"
+SHOP_URL="${SHOP_URL:-}"
+if [ -z "${SHOP_URL//[[:space:]]/}" ]; then
+  if (exec </dev/tty) 2>/dev/null; then
+    while :; do
+      printf 'Link Shop Bot (wajib, tanpa default): '
+      IFS= read -r SHOP_URL < /dev/tty || { printf '[x] Link Shop Bot wajib diisi.\n' >&2; exit 1; }
+      [ -n "${SHOP_URL//[[:space:]]/}" ] && break
+      printf '[!] Link Shop Bot tidak boleh kosong.\n' >&2
+    done
+  else
+    printf '[x] Link Shop Bot wajib diisi. Set SHOP_URL="https://..." atau jalankan interaktif.\n' >&2
+    exit 1
+  fi
+fi
+case "$SHOP_URL" in
+  http://*|https://*) ;;
+  *) printf '[x] Link Shop Bot harus diawali http:// atau https://\n' >&2; exit 1 ;;
+esac
+mkdir -p "$(dirname "$CFG_FILE")"
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "$CFG_FILE" "$SHOP_URL" <<'PY'
+import json, sys
+path, url = sys.argv[1], sys.argv[2]
+with open(path, 'w', encoding='utf-8') as f:
+    f.write('window.PTERO_CFG = ' + json.dumps({'shopUrl': url}, ensure_ascii=False) + ';\n')
+PY
+else
+  printf 'window.PTERO_CFG = { shopUrl: "%s" };\n' "$(printf '%s' "$SHOP_URL" | sed 's/[\\"]/\\&/g')" > "$CFG_FILE"
 fi
 
 # 2. blade templates (backup yang lama duluan)

@@ -5,13 +5,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.2/quick-install.sh -o /tmp/pti.sh
+#pterodactyl-theme/v1.1.3/quick-install.sh -o /tmp/pti.sh
 #    bash /tmp/pti.sh --dry-run
 #    sudo bash /tmp/pti.sh --yes
 #
 #  Flag:
 #    --panel DIR        lokasi panel (default /var/www/pterodactyl)
-#    --ref REF          tag/commit yang dipakai (default v1.1.2)
+#    --ref REF          tag/commit yang dipakai (default v1.1.3)
 #    --edge             pakai branch main (tanpa jaminan stabil)
 #    --sha256 HASH      cek sha256 tarball manual (opsional)
 #    --no-verify        lewati verifikasi SHA256SUMS
@@ -30,7 +30,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.2"
+DEFAULT_REF="v1.1.3"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -48,7 +48,7 @@ MAIN_ADMIN_ID=""
 SKIP_MUSIC="${SKIP_MUSIC:-0}"
 SKIP_LEADERBOARD="${SKIP_LEADERBOARD:-0}"
 SKIP_WIDGETS="${SKIP_WIDGETS:-0}"
-DEFAULT_SHOP_URL="https://t.me/Auto_Order_By_Alfa_bot"
+DO_ALL=0
 SHOP_URL=""
 SHOP_URL_SET=0
 
@@ -62,14 +62,36 @@ validate_shop() {
     *) die "Link Shop Bot harus diawali http:// atau https://" ;;
   esac
 }
+require_shop() {
+  while :; do
+    if [ "$SHOP_URL_SET" = "1" ] && [ -n "${SHOP_URL//[[:space:]]/}" ]; then
+      validate_shop "$SHOP_URL"
+      return 0
+    fi
+    if [ "$ASSUME_YES" = "1" ] || ! (exec </dev/tty) 2>/dev/null; then
+      die "Link Shop Bot wajib diisi. Pakai --shop-url \"https://...\" (tidak ada default)."
+    fi
+    printf 'Link Shop Bot (wajib, tanpa default): '
+    IFS= read -r SHOP_URL < /dev/tty || die "Link Shop Bot wajib diisi."
+    if [ -z "${SHOP_URL//[[:space:]]/}" ]; then
+      warn "Link Shop Bot tidak boleh kosong."
+      continue
+    fi
+    case "$SHOP_URL" in
+      http://*|https://*) SHOP_URL_SET=1 ;;
+      *) warn "Link harus diawali http:// atau https://"; SHOP_URL_SET=0 ;;
+    esac
+  done
+}
 
 usage() {
   cat <<'EOF'
 quick-install.sh — installer instan pterodactyl-theme
 
   --panel DIR        lokasi panel (default /var/www/pterodactyl)
-  --ref REF          tag yang dipakai (default v1.1.2)
-  --shop-url URL     link Shop Bot (default link tema)
+  --ref REF          tag yang dipakai (default v1.1.3)
+  --shop-url URL     link Shop Bot (wajib, tidak ada default)
+  --all              pasang tema + roles + gembok/protect sekaligus
   --edge             pakai branch main (tanpa jaminan stabil)
   --sha256 HASH      cek sha256 tarball manual
   --no-verify        lewati verifikasi SHA256SUMS
@@ -88,6 +110,7 @@ while [ $# -gt 0 ]; do
     --panel) shift; [ $# -gt 0 ] || die "--panel butuh nilai"; PANEL="$1" ;;
     --ref) shift; [ $# -gt 0 ] || die "--ref butuh nilai"; REF="$1" ;;
     --shop-url) shift; [ $# -gt 0 ] || die "--shop-url butuh nilai"; SHOP_URL="$1"; SHOP_URL_SET=1 ;;
+    --all) DO_ALL=1; DO_ROLES=1 ;;
     --edge) REF="main" ;;
     --sha256) shift; [ $# -gt 0 ] || die "--sha256 butuh nilai"; SHA256_EXPECT="$1" ;;
     --no-verify) NO_VERIFY=1 ;;
@@ -129,19 +152,17 @@ if [ "$DO_ROLES" = "1" ]; then
   [ "$MAIN_ADMIN_ID" -gt 0 ] || die "--main-admin-id harus lebih besar dari 0."
 fi
 
-# ---------- link Shop Bot: flag > config lama > default ----------
+# ---------- link Shop Bot: wajib diisi, tidak ada default ----------
 CFG_REL="public/assets/custom-theme-config.js"
 CFG_FILE="$PANEL/$CFG_REL"
-EXISTING_SHOP=""
-if [ -f "$CFG_FILE" ]; then
-  EXISTING_SHOP="$(sed -n "s/.*shopUrl[[:space:]]*:[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$CFG_FILE" | sed -n '1p' || true)"
-fi
-if [ "$SHOP_URL_SET" = "0" ]; then
-  SHOP_URL="${EXISTING_SHOP:-$DEFAULT_SHOP_URL}"
-else
+
+# ---------- link shop wajib: gagal cepat sebelum download ----------
+if [ "$DRY_RUN" = "0" ] && { [ "$ASSUME_YES" = "1" ] || ! (exec </dev/tty) 2>/dev/null; }; then
+  if [ "$SHOP_URL_SET" != "1" ] || [ -z "${SHOP_URL//[[:space:]]/}" ]; then
+    die "Link Shop Bot wajib diisi. Pakai --shop-url \"https://...\" (tidak ada default)."
+  fi
   validate_shop "$SHOP_URL"
 fi
-
 # ---------- syarat dasar ----------
 for bin in curl tar sha256sum php python3 crontab; do
   command -v "$bin" >/dev/null 2>&1 || die "'$bin' tidak terpasang"
@@ -263,32 +284,23 @@ log "  backend: musik=$([ "$SKIP_MUSIC" = "1" ] && echo skip || echo pasang)" \
     "widget=$([ "$SKIP_WIDGETS" = "1" ] && echo skip || echo pasang)" \
     "chat=$([ "$DO_CHAT" = "1" ] && echo pasang || echo skip)" \
     "profile=$([ "$DO_PROFILE" = "1" ] && echo pasang || echo skip)"
-log "  shop bot: $SHOP_URL"
+log "  shop bot: ${SHOP_URL:-wajib diisi saat install}"
+log "  roles+gembok: $([ "$DO_ROLES" = "1" ] && echo pasang || echo skip)"
 
 if [ "$DRY_RUN" = "1" ]; then
   log "[5/5] DRY-RUN selesai. Tidak ada file yang diubah."
   exit 0
 fi
 
+require_shop
 if [ "$ASSUME_YES" != "1" ]; then
   if [ -r /dev/tty ]; then
-    if [ "$SHOP_URL_SET" = "0" ]; then
-      printf 'Link Shop Bot [%s]: ' "$SHOP_URL"
-      read -r shop_input < /dev/tty || shop_input=""
-      if [ -n "${shop_input:-}" ]; then
-        SHOP_URL="$shop_input"
-        SHOP_URL_SET=1
-      fi
-    fi
-    validate_shop "$SHOP_URL"
     printf 'Lanjut install? Link Shop: %s [y/N] ' "$SHOP_URL"
     read -r answer < /dev/tty || answer=""
     case "$answer" in y|Y|yes|YES) ;; *) die "dibatalkan" ;; esac
   else
     die "bukan TTY. Jalankan ulang dengan --yes kalau sudah yakin"
   fi
-else
-  [ "$SHOP_URL_SET" = "1" ] && validate_shop "$SHOP_URL"
 fi
 
 # ---------- snapshot + install ----------
@@ -339,6 +351,7 @@ on_error() {
 trap on_error ERR
 
 export PANEL_DIR="$PANEL"
+export SHOP_URL
 export SKIP_MUSIC SKIP_LEADERBOARD SKIP_WIDGETS
 ( cd "$SRC" && bash ./install.sh )
 if [ "$DO_CHAT" = "1" ]; then
@@ -387,9 +400,9 @@ log ""
 log "[✓] Selesai. Ref: $REF"
 log "    Shop Bot: $SHOP_URL"
 if [ "$DO_ROLES" = "1" ]; then
-  log "    Panel Roles: aktif (Owner ID $MAIN_ADMIN_ID)"
+  log "    Panel Roles + gembok: aktif (Owner ID $MAIN_ADMIN_ID)"
 else
-  log "    Panel Roles: tidak dipasang (pakai --roles --main-admin-id N)"
+  log "    Panel Roles: tidak dipasang (pakai --all --main-admin-id N)"
 fi
 log "    Asset baru: $(ls "$PANEL/public/assets" | grep -c '^custom-' ) file custom-*"
 log "    Hard refresh browser (Ctrl+Shift+R) atau Incognito."
