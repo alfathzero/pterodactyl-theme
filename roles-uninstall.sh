@@ -175,11 +175,12 @@ fi
 # ---------- purge DB (opsional) ----------
 if [ "$PURGE" = "1" ]; then
   log "[4/4] Drop data role + kolom buatan installer..."
-  if [ ! -f "$STATE" ]; then
+  if [ ! -f "$STATE" ] && [ ! -f "$PANEL_DIR/storage/app/.panel-roles-owned" ]; then
     warn "state file tidak ada — tidak berani drop kolom. Hapus manual kalau yakin."
   else
     php "$PANEL_DIR/artisan" tinker --execute='
-$state = json_decode(file_get_contents(storage_path("app/.panel-roles-state.json")), true) ?: [];
+$statePath = storage_path("app/.panel-roles-state.json");
+$state = file_exists($statePath) ? (json_decode(file_get_contents($statePath), true) ?: []) : [];
 $before = $state["before"] ?? [];
 $owned = file_exists(storage_path("app/.panel-roles-owned"));
 if (!($before["table"] ?? false) || $owned) {
