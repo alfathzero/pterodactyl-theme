@@ -7,6 +7,7 @@
     root: null,
     user: null,
     busy: false,
+    enabled: false, // true hanya kalau backend /profile/me tersedia
     navEl: null,
     navBtn: null,
   };
@@ -41,9 +42,17 @@
       headers: { Accept: 'application/json' },
       credentials: 'same-origin',
     })
-      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (res) {
+        if (!res.ok) return null;
+        var ct = (res.headers && res.headers.get('content-type')) || '';
+        // Backend profil belum dipasang -> catch-all SPA balikin HTML (bukan JSON).
+        // Jangan dipaksa parse; biarkan fitur nonaktif daripada kartu rusak.
+        if (ct.indexOf('application/json') < 0) return null;
+        return res.json();
+      })
       .then(function (data) {
         if (data && data.id) {
+          state.enabled = true;
           state.user = {
             id: data.id,
             username: data.username || (state.user ? state.user.username : 'User'),
@@ -354,6 +363,9 @@
   function start() {
     if (!document.getElementById('app')) return;
     fetchMe().then(function () {
+      // Modul Foto Profil tidak terpasang (route /profile/me 404/HTML):
+      // jangan render kartu upload yang pasti gagal.
+      if (!state.enabled) return;
       refreshNavbar();
       watchNavbar();
       if (isAccount()) {
