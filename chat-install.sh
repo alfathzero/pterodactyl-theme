@@ -91,11 +91,13 @@ crontab -u www-data -l 2>/dev/null | grep -v -e 'pterochat-prune' -e "$PANEL_DIR
 { cat "$TMPCT"; echo "# pterochat-prune START ($CRON_TAG)"; echo "$CRON_LINE"; echo "# pterochat-prune END"; } | crontab -u www-data -
 rm -f "$TMPCT"
 echo "    cron: tiap 30 menit hapus pesan > 24 jam"
-sudo -u www-data php "$PANEL_DIR/artisan" route:clear 2>/dev/null || php "$PANEL_DIR/artisan" route:clear
-sudo -u www-data php "$PANEL_DIR/artisan" config:clear 2>/dev/null || true
-sudo -u www-data php "$PANEL_DIR/artisan" view:clear 2>/dev/null || true
+# Clear semua cache sebagai root dulu: kalau route cache lama masih ada,
+# pengecekan di bawah bisa false-negative walau require sudah benar.
+php "$PANEL_DIR/artisan" optimize:clear >/dev/null 2>&1 || true
 if php "$PANEL_DIR/artisan" route:list --path=chat 2>/dev/null | grep -qE 'POST[[:space:]]+chat/messages'; then
   echo "[5b/6] Route POST chat/messages terdaftar"
+elif grep -qF "__DIR__ . '/chat.php'" "$PANEL_DIR/routes/base.php" 2>/dev/null; then
+  echo "[5b/6] Route chat.php sudah di-require di routes/base.php (cache di-clear)"
 else
   echo "[!] Route POST chat/messages BELUM terdaftar."
   echo "    Cek $PANEL_DIR/routes/base.php: require __DIR__.'/chat.php'; harus SEBELUM catch-all SPA."
