@@ -4,17 +4,18 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.14/quick-uninstall.sh -o /tmp/ptu.sh
+#pterodactyl-theme/v1.1.15/quick-uninstall.sh -o /tmp/ptu.sh
 #    bash /tmp/ptu.sh --dry-run
 #    sudo bash /tmp/ptu.sh --yes
 #
 #  Flag:
 #    --panel DIR       lokasi panel (default /var/www/pterodactyl)
-#    --ref REF         tag yang dipakai (default v1.1.14)
+#    --ref REF         tag yang dipakai (default v1.1.15)
 #    --edge            pakai branch main
 #    --chat            sekalian cabut Chat Room (tabel chat_* ditanya lagi)
 #    --purge-chat      cabut Chat Room + DROP tabel chat_* (pesan hilang)
-#    --profile         sekalian cabut Foto Profil
+#    --profile         cabut Foto Profil (default; simpan: --keep-profile)
+#    --purge-profile   cabut Foto Profil + hapus avatar + drop kolom/migration
 #    --purge-music     hapus permanen folder storage/app/music
 #    --dry-run         cuma tampilkan rencana
 #    --yes             non-interaktif
@@ -23,7 +24,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.14"
+DEFAULT_REF="v1.1.15"
 DEFAULT_PANEL="/var/www/pterodactyl"
 
 REF="$DEFAULT_REF"
@@ -33,7 +34,8 @@ ASSUME_YES=0
 DO_CHAT=0
 NO_CHAT=0
 PURGE_CHAT=0
-DO_PROFILE=0
+DO_PROFILE=1     # default ikut cabut; --keep-profile untuk menyimpan
+PURGE_PROFILE=0
 PURGE_MUSIC=0
 DO_ROLES=0
 PURGE_ROLES=0
@@ -47,21 +49,23 @@ die()  { printf '[x] %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'EOF'
 quick-uninstall.sh — hapus pterodactyl-theme
-  Tanpa flag = cabut tema + roles + gembok + maintenance + Chat Room
-  (tabel chat_* & data role disimpan).
+  Tanpa flag = cabut tema + roles + gembok + maintenance + Chat Room + Foto Profil
+  (tabel chat_*, data role, & file avatar disimpan).
 
   --panel DIR       lokasi panel (default /var/www/pterodactyl)
-  --ref REF         tag yang dipakai (default v1.1.14)
-  --theme-only      cabut tema saja, roles+chat tetap terpasang
+  --ref REF         tag yang dipakai (default v1.1.15)
+  --theme-only      cabut tema + profil saja, roles+chat tetap terpasang
   --edge            pakai branch main
   --no-chat         jangan cabut Chat Room
   --chat            cabut Chat Room (tabel chat_* disimpan)
   --purge-chat      cabut Chat Room + drop tabel chat_*
-  --profile         cabut Foto Profil
+  --profile         cabut Foto Profil (default)
+  --no-profile      jangan cabut Foto Profil (sama dengan --keep-profile)
+  --purge-profile   cabut Foto Profil + hapus avatar + drop kolom/migration
   --roles           cabut Panel Roles + isolasi (data disimpan)
   --purge-roles     cabut roles + DROP tabel/kolom buatan installer
-  --all             cabut tema + roles + gembok + maintenance + Chat Room (data disimpan)
-  --purge-all       seperti --all + DROP tabel/kolom roles + tabel chat_*
+  --all             cabut tema + roles + gembok + maintenance + Chat Room + Foto Profil (data disimpan)
+  --purge-all       seperti --all + DROP tabel/kolom roles + tabel chat_* + data profil
   --purge-music     hapus folder storage/app/music
   --dry-run         cuma tampilkan rencana
   --yes             non-interaktif
@@ -77,11 +81,13 @@ while [ $# -gt 0 ]; do
     --purge-chat) DO_CHAT=1; PURGE_CHAT=1 ;;
     --no-chat|--skip-chat) NO_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
+    --no-profile|--skip-profile|--keep-profile) DO_PROFILE=0 ;;
+    --purge-profile) DO_PROFILE=1; PURGE_PROFILE=1 ;;
     --roles) DO_ROLES=1; MODE_SET=1 ;;
     --purge-roles) DO_ROLES=1; PURGE_ROLES=1; MODE_SET=1 ;;
     --all) DO_ROLES=1; DO_CHAT=1; MODE_SET=1 ;;
-    --purge-all) DO_ROLES=1; PURGE_ROLES=1; DO_CHAT=1; PURGE_CHAT=1; MODE_SET=1 ;;
-    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; DO_CHAT=0; MODE_SET=1 ;;
+    --purge-all) DO_ROLES=1; PURGE_ROLES=1; DO_CHAT=1; PURGE_CHAT=1; DO_PROFILE=1; PURGE_PROFILE=1; MODE_SET=1 ;;
+    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; DO_CHAT=0; DO_PROFILE=1; MODE_SET=1 ;;
     --purge-music) PURGE_MUSIC=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --yes|-y) ASSUME_YES=1 ;;
@@ -163,7 +169,7 @@ log "[4/4] Rencana hapus:"
 log "  - tema (template balik default, asset custom-* dibuang)"
 log "  - backend musik, leaderboard, widget, orb admin"
 log "  - Chat Room    : $([ "$DO_CHAT" = "1" ] && echo "cabut (drop tabel: $([ "$PURGE_CHAT" = "1" ] && echo ya || echo tidak))" || echo 'dibiarkan')"
-log "  - Foto Profil  : $([ "$DO_PROFILE" = "1" ] && echo cabut || echo 'dibiarkan')"
+log "  - Foto Profil  : $([ "$DO_PROFILE" = "1" ] && echo -n 'cabut' || echo -n 'dibiarkan')$([ "$DO_PROFILE" = "1" ] && { [ "$PURGE_PROFILE" = "1" ] && echo ' + HAPUS avatar/kolom' || echo ' (data disimpan)'; })"
 log "  - File musik   : $([ "$PURGE_MUSIC" = "1" ] && echo 'HAPUS permanen' || echo 'disimpan')"
 log "  - Panel Roles  : $([ "$DO_ROLES" = "1" ] && echo 'cabut' || echo 'dibiarkan')$([ "$PURGE_ROLES" = "1" ] && echo ' + DROP data' || echo '')"
 log "  - Maintenance  : $([ "$DO_ROLES" = "1" ] && echo 'cabut' || echo 'dibiarkan')$([ "$PURGE_ROLES" = "1" ] && echo ' + HAPUS state' || echo '')"
@@ -175,7 +181,7 @@ fi
 
 if [ "$ASSUME_YES" != "1" ]; then
   if (exec </dev/tty) 2>/dev/null; then
-    printf 'Lanjut hapus %s? [y/N] ' "$([ "$DO_ROLES" = "1" ] && echo 'tema + roles + gembok + maintenance' || echo 'tema')$([ "$DO_CHAT" = "1" ] && echo ' + chat')"
+    printf 'Lanjut hapus %s? [y/N] ' "$([ "$DO_ROLES" = "1" ] && echo 'tema + roles + gembok + maintenance' || echo 'tema')$([ "$DO_CHAT" = "1" ] && echo ' + chat')$([ "$DO_PROFILE" = "1" ] && echo ' + profil')"
     read -r answer < /dev/tty || answer=""
     case "$answer" in y|Y|yes|YES) ;; *) die "dibatalkan" ;; esac
   else
@@ -214,9 +220,20 @@ fi
 log "[*] Cabut tema utama..."
 bash ./uninstall.sh
 
+# --keep-profile: uninstall.sh ikut menghapus asset/tag profil, jadi pasang ulang
+# supaya backend yang sengaja disimpan tetap bisa dipakai.
+if [ "$DO_PROFILE" = "0" ] && [ -f "$PANEL/routes/profile.php" ] && [ -f ./profile-install.sh ]; then
+  log "[*] Foto Profil dipertahankan — pasang ulang asset/tag..."
+  bash ./profile-install.sh >/dev/null 2>&1 || warn "gagal pasang ulang asset profil"
+fi
+
 if [ "$DO_PROFILE" = "1" ] && [ -f ./profile-uninstall.sh ]; then
   log "[*] Cabut Foto Profil..."
-  bash ./profile-uninstall.sh
+  if [ "$PURGE_PROFILE" = "1" ]; then
+    bash ./profile-uninstall.sh --purge
+  else
+    bash ./profile-uninstall.sh
+  fi
 fi
 
 if [ "$PURGE_MUSIC" = "1" ]; then

@@ -5,13 +5,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.14/quick-install.sh -o /tmp/pti.sh
+#pterodactyl-theme/v1.1.15/quick-install.sh -o /tmp/pti.sh
 #    bash /tmp/pti.sh --dry-run
 #    sudo bash /tmp/pti.sh --yes
 #
 #  Flag:
 #    --panel DIR        lokasi panel (default /var/www/pterodactyl)
-#    --ref REF          tag/commit yang dipakai (default v1.1.14)
+#    --ref REF          tag/commit yang dipakai (default v1.1.15)
 #    --edge             pakai branch main (tanpa jaminan stabil)
 #    --sha256 HASH      cek sha256 tarball manual (opsional)
 #    --no-verify        lewati verifikasi SHA256SUMS
@@ -19,7 +19,7 @@
 #    --yes              non-interaktif (wajib kalau bukan TTY)
 #    --skip-music --skip-leaderboard --skip-widgets
 #    --no-chat          jangan pasang Chat Room (ikut default)
-#    --profile          pasang Foto Profil setelah tema
+#    --profile          pasang Foto Profil (default; skip: --no-profile)
 #    --roles            pasang Panel Roles + isolasi (wajib --main-admin-id)
 #    --main-admin-id N  ID user Developer Panel / Admin Utama
 #    --help
@@ -30,7 +30,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.14"
+DEFAULT_REF="v1.1.15"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -43,7 +43,7 @@ NO_VERIFY=0
 SHA256_EXPECT=""
 DO_CHAT=0
 NO_CHAT=0
-DO_PROFILE=0
+DO_PROFILE=1   # Foto Profil ikut default (all-in-one); --no-profile untuk skip
 DO_ROLES=0
 MAIN_ADMIN_ID=""
 SKIP_MUSIC="${SKIP_MUSIC:-0}"
@@ -128,14 +128,14 @@ require_main_admin() {
 usage() {
   cat <<'EOF'
 quick-install.sh — installer instan pterodactyl-theme
-  Tanpa flag = tema + roles + gembok + maintenance + Chat Room,
+  Tanpa flag = tema + roles + gembok + maintenance + Chat Room + Foto Profil,
   lalu tanya ID admin + link shop.
 
   --panel DIR        lokasi panel (default /var/www/pterodactyl)
-  --ref REF          tag yang dipakai (default v1.1.14)
+  --ref REF          tag yang dipakai (default v1.1.15)
   --shop-url URL     link Shop Bot (wajib, tidak ada default)
-  --all              tema + roles + gembok + maintenance + Chat Room
-  --theme-only       pasang tema saja, tanpa roles/chat/gembok
+  --all              tema + roles + gembok + maintenance + Chat Room + Foto Profil
+  --theme-only       pasang tema saja, tanpa roles/chat/gembok/profil
   --edge             pakai branch main (tanpa jaminan stabil)
   --sha256 HASH      cek sha256 tarball manual
   --no-verify        lewati verifikasi SHA256SUMS
@@ -144,7 +144,8 @@ quick-install.sh — installer instan pterodactyl-theme
   --skip-music --skip-leaderboard --skip-widgets
   --skip-maintenance lewati Maintenance Mode (ikut --all secara default)
   --no-chat          lewati Chat Room (ikut --all/default)
-  --profile          pasang Foto Profil setelah tema
+  --profile          pasang Foto Profil (default)
+  --no-profile       lewati Foto Profil
   --roles            pasang Panel Roles + isolasi (wajib --main-admin-id)
   --main-admin-id N  ID user Developer Panel / Admin Utama
 EOF
@@ -156,7 +157,7 @@ while [ $# -gt 0 ]; do
     --ref) shift; [ $# -gt 0 ] || die "--ref butuh nilai"; REF="$1" ;;
     --shop-url) shift; [ $# -gt 0 ] || die "--shop-url butuh nilai"; SHOP_URL="$1"; SHOP_URL_SET=1 ;;
     --all) DO_ALL=1; DO_ROLES=1; DO_CHAT=1; MODE_SET=1 ;;
-    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; DO_CHAT=0; MODE_SET=1 ;;
+    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; DO_CHAT=0; DO_PROFILE=0; MODE_SET=1 ;;
     --edge) REF="main" ;;
     --sha256) shift; [ $# -gt 0 ] || die "--sha256 butuh nilai"; SHA256_EXPECT="$1" ;;
     --no-verify) NO_VERIFY=1 ;;
@@ -169,6 +170,7 @@ while [ $# -gt 0 ]; do
     --chat) DO_CHAT=1 ;;
     --no-chat|--skip-chat) NO_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
+    --no-profile|--skip-profile) DO_PROFILE=0 ;;
     --roles) DO_ROLES=1; MODE_SET=1 ;;
     --main-admin-id) shift; [ $# -gt 0 ] || die "--main-admin-id butuh nilai"; MAIN_ADMIN_ID="$1" ;;
     --main-admin-id=*) MAIN_ADMIN_ID="${1#*=}" ;;
