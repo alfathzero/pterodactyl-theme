@@ -177,6 +177,8 @@ for rel in \
   app/Http/Controllers/Admin/Servers/CreateServerController.php \
   app/Http/Controllers/Admin/Servers/ServerTransferController.php \
   app/Services/Servers/BuildModificationService.php \
+  app/Http/Controllers/Admin/ApiController.php \
+  resources/views/admin/api/index.blade.php \
   resources/views/layouts/admin.blade.php \
   config/pterodactyl.php
 do
@@ -618,6 +620,40 @@ elif "'main_admin_id' => 6" in src or '"main_admin_id" => 6' in src:
                  src, count=1)
     save(p, original, src)
     changes.append('config/pterodactyl.php(main)')
+
+# 8b. Application API: batasi daftar key ke user dalam scope + view null-safe.
+#     Tanpa ini, admin non-utama 500 karena $key->user kena global scope isolasi.
+p, src = read('app/Http/Controllers/Admin/ApiController.php')
+if src is not None and 'PANEL-ROLES-API-SCOPE' not in src:
+    repl = ("'keys' => ApiKey::query()\n"
+            "                ->where('key_type', ApiKey::TYPE_APPLICATION)\n"
+            "                // PANEL-ROLES-API-SCOPE\n"
+            "                ->whereIn('user_id', \\Pterodactyl\\Models\\User::query()->select('id'))\n"
+            "                ->get(),")
+    pat = re.compile(r"'keys'\s*=>\s*ApiKey::query\(\)\s*->where\('key_type',\s*ApiKey::TYPE_APPLICATION\)\s*->get\(\),")
+    new, n = pat.subn(lambda m: repl, src, count=1)
+    if n != 1:
+        print('[!] lewat: scope Application API tidak cocok', file=sys.stderr)
+        changes.append('ApiController.php(skip)')
+    else:
+        save(p, src, new)
+        changes.append('ApiController.php(scope)')
+
+p, src = read('resources/views/admin/api/index.blade.php')
+if src is not None and 'PANEL-ROLES-API-NULLSAFE' not in src:
+    old = '<a href="{{ route(\'admin.users.view\', $key->user->id) }}">{{ $key->user->username }}</a>'
+    new = ('@if($key->user){{-- PANEL-ROLES-API-NULLSAFE --}}\n'
+           '                                        <a href="{{ route(\'admin.users.view\', $key->user->id) }}">{{ $key->user->username }}</a>\n'
+           '                                    @else\n'
+           '                                        <span class="text-muted">&mdash;</span>\n'
+           '                                    @endif')
+    if old in src:
+        save(p, src, src.replace(old, new, 1))
+        changes.append('admin/api/index.blade.php(nullsafe)')
+    else:
+        print('[!] lewat: view Application API tidak cocok', file=sys.stderr)
+        changes.append('admin/api/index.blade.php(skip)')
+
 # 9. Sidebar admin: menu Roles + gembok untuk admin non-utama.
 p, src = read('resources/views/layouts/admin.blade.php')
 if src is not None:
