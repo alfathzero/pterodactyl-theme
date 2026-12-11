@@ -78,6 +78,54 @@ while IFS= read -r bak; do
 done < <(find "$PANEL_DIR" -name '*.bak-roles' -type f 2>/dev/null)
 log "      $restored file dikembalikan"
 
+# ---------- profile-aware: jangan buang patch Foto Profil ----------
+# Backup .bak-roles dibuat sebelum modul Foto Profil dipasang, jadi restore
+# User.php ikut menghapus fillable avatar_path + accessor avatar_url. Upload
+# tetap sukses, tapi avatar tidak tampil di dasbor/chat. Pasang ulang kalau
+# modul profil masih ada.
+if [ -f "$PANEL_DIR/routes/profile.php" ]; then
+  log "      Foto Profil terdeteksi — pasang ulang patch User.php"
+  python3 - "$PANEL_DIR/app/Models/User.php" <<'PYEOF'
+import sys
+p = sys.argv[1]
+try:
+    src = open(p, encoding='utf-8').read()
+except OSError:
+    sys.exit(0)
+changed = False
+if "'avatar_path'," not in src:
+    anchor = "        'gravatar',\n        'root_admin',"
+    if anchor in src:
+        src = src.replace(anchor, "        'gravatar',\n        'avatar_path',\n        'root_admin',", 1)
+        changed = True
+if "getAvatarUrlAttribute" not in src:
+    anchor = "    /**\n     * Default values for specific fields in the database.\n     */"
+    if anchor in src:
+        accessor = (
+            "    /**\n"
+            "     * URL foto profil (kalau ada) atau null.\n"
+            "     */\n"
+            "    public function getAvatarUrlAttribute(): ?string\n"
+            "    {\n"
+            "        if (!$this->avatar_path) {\n"
+            "            return null;\n"
+            "        }\n"
+            "        return '/profile/avatar/' . (int) $this->id . '?v=' . substr((string) $this->updated_at, -8);\n"
+            "    }\n\n"
+            "    /**\n"
+            "     * Default values for specific fields in the database.\n"
+            "     */"
+        )
+        src = src.replace(anchor, accessor, 1)
+        changed = True
+if changed:
+    open(p, 'w', encoding='utf-8').write(src)
+    print("      User.php: patch Foto Profil dipasang ulang")
+else:
+    print("      User.php: patch Foto Profil sudah ada")
+PYEOF
+fi
+
 # ---------- bersihkan sisa patch untuk file tanpa backup ----------
 log "[2/4] Bersihkan sisa patch..."
 python3 - "$PANEL_DIR" <<'PYEOF'
