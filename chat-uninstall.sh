@@ -20,13 +20,27 @@ python3 - "$BASE" <<'PYEOF'
 import sys, re
 base = sys.argv[1]
 src = open(base).read()
-if "/* CHAT-ROOM START" not in src:
-    print("    (ga ada blok CHAT-ROOM, skip)")
-else:
-    src = re.sub(r"/\* CHAT-ROOM START.*?/\* CHAT-ROOM END \*/\n\n", "", src, flags=re.S)
+orig = src
+# 1) Buang blok marker (longgar soal jumlah newline).
+src = re.sub(r"[ \t]*/\* CHAT-ROOM START.*?/\* CHAT-ROOM END \*/[ \t]*\n?", "", src, flags=re.S)
+# 2) Fallback: buang require chat.php yang masih nyangkut (marker rusak / di luar blok).
+src = re.sub(r"[ \t]*require[^\n]*chat\.php[^\n]*\n", "", src)
+# 3) Buang sisa komentar marker kalau ada.
+src = re.sub(r"[ \t]*/\* CHAT-ROOM (?:START|END)[^\n]*\*/[ \t]*\n?", "", src)
+if src != orig:
     open(base, "w").write(src)
     print("    dibuang")
+else:
+    print("    (ga ada require chat.php, skip)")
 PYEOF
+
+# Jangan pernah hapus routes/chat.php kalau require-nya masih ada:
+# dulu ini bikin routes/base.php nge-require file hilang -> semua request 500.
+if grep -Eq 'require[[:space:]].*chat\.php' "$BASE"; then
+  echo "[!] require chat.php MASIH ada di routes/base.php — batal hapus file (biar panel ga 500)."
+  echo "    Cabut manual baris 'require ... chat.php', lalu ulangi uninstall."
+  exit 1
+fi
 
 if [ "${ans,,}" = "y" ]; then
   echo "[*] Drop tabel chat_*..."
