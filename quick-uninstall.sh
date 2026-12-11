@@ -4,13 +4,13 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.6/quick-uninstall.sh -o /tmp/ptu.sh
+#pterodactyl-theme/v1.1.7/quick-uninstall.sh -o /tmp/ptu.sh
 #    bash /tmp/ptu.sh --dry-run
 #    sudo bash /tmp/ptu.sh --yes
 #
 #  Flag:
 #    --panel DIR       lokasi panel (default /var/www/pterodactyl)
-#    --ref REF         tag yang dipakai (default v1.1.6)
+#    --ref REF         tag yang dipakai (default v1.1.7)
 #    --edge            pakai branch main
 #    --chat            sekalian cabut Chat Room (tabel chat_* ditanya lagi)
 #    --purge-chat      cabut Chat Room + DROP tabel chat_* (pesan hilang)
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.6"
+DEFAULT_REF="v1.1.7"
 DEFAULT_PANEL="/var/www/pterodactyl"
 
 REF="$DEFAULT_REF"
@@ -31,6 +31,7 @@ PANEL="${PANEL_DIR:-$DEFAULT_PANEL}"
 DRY_RUN=0
 ASSUME_YES=0
 DO_CHAT=0
+NO_CHAT=0
 PURGE_CHAT=0
 DO_PROFILE=0
 PURGE_MUSIC=0
@@ -46,19 +47,21 @@ die()  { printf '[x] %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'EOF'
 quick-uninstall.sh — hapus pterodactyl-theme
-  Tanpa flag = cabut tema + roles + gembok (data role disimpan).
+  Tanpa flag = cabut tema + roles + gembok + maintenance + Chat Room
+  (tabel chat_* & data role disimpan).
 
   --panel DIR       lokasi panel (default /var/www/pterodactyl)
-  --ref REF         tag yang dipakai (default v1.1.6)
-  --theme-only      cabut tema saja, roles tetap terpasang
+  --ref REF         tag yang dipakai (default v1.1.7)
+  --theme-only      cabut tema saja, roles+chat tetap terpasang
   --edge            pakai branch main
-  --chat            cabut Chat Room (tabel ditanya lagi)
+  --no-chat         jangan cabut Chat Room
+  --chat            cabut Chat Room (tabel chat_* disimpan)
   --purge-chat      cabut Chat Room + drop tabel chat_*
   --profile         cabut Foto Profil
   --roles           cabut Panel Roles + isolasi (data disimpan)
   --purge-roles     cabut roles + DROP tabel/kolom buatan installer
-  --all             cabut tema + roles + gembok + maintenance (data role disimpan)
-  --purge-all       seperti --all + DROP tabel/kolom roles
+  --all             cabut tema + roles + gembok + maintenance + Chat Room (data disimpan)
+  --purge-all       seperti --all + DROP tabel/kolom roles + tabel chat_*
   --purge-music     hapus folder storage/app/music
   --dry-run         cuma tampilkan rencana
   --yes             non-interaktif
@@ -72,12 +75,13 @@ while [ $# -gt 0 ]; do
     --edge) REF="main" ;;
     --chat) DO_CHAT=1 ;;
     --purge-chat) DO_CHAT=1; PURGE_CHAT=1 ;;
+    --no-chat|--skip-chat) NO_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
     --roles) DO_ROLES=1; MODE_SET=1 ;;
     --purge-roles) DO_ROLES=1; PURGE_ROLES=1; MODE_SET=1 ;;
-    --all) DO_ROLES=1; MODE_SET=1 ;;
-    --purge-all) DO_ROLES=1; PURGE_ROLES=1; MODE_SET=1 ;;
-    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; MODE_SET=1 ;;
+    --all) DO_ROLES=1; DO_CHAT=1; MODE_SET=1 ;;
+    --purge-all) DO_ROLES=1; PURGE_ROLES=1; DO_CHAT=1; PURGE_CHAT=1; MODE_SET=1 ;;
+    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; DO_CHAT=0; MODE_SET=1 ;;
     --purge-music) PURGE_MUSIC=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --yes|-y) ASSUME_YES=1 ;;
@@ -86,9 +90,15 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-# Tanpa flag = cabut tema + roles + gembok (aman: tetap ada konfirmasi).
+# Tanpa flag = cabut tema + roles + gembok + maintenance + chat (aman: tetap ada konfirmasi).
 if [ "$MODE_SET" = "0" ]; then
   DO_ROLES=1
+  DO_CHAT=1
+fi
+# --no-chat / --theme-only selalu menang.
+if [ "$NO_CHAT" = "1" ] || [ "$THEME_ONLY" = "1" ]; then
+  DO_CHAT=0
+  PURGE_CHAT=0
 fi
 
 # ---------- deteksi panel ----------
@@ -165,7 +175,7 @@ fi
 
 if [ "$ASSUME_YES" != "1" ]; then
   if (exec </dev/tty) 2>/dev/null; then
-    printf 'Lanjut hapus %s? [y/N] ' "$([ "$DO_ROLES" = "1" ] && echo 'tema + roles + gembok' || echo 'tema')"
+    printf 'Lanjut hapus %s? [y/N] ' "$([ "$DO_ROLES" = "1" ] && echo 'tema + roles + gembok + maintenance' || echo 'tema')$([ "$DO_CHAT" = "1" ] && echo ' + chat')"
     read -r answer < /dev/tty || answer=""
     case "$answer" in y|Y|yes|YES) ;; *) die "dibatalkan" ;; esac
   else
@@ -193,14 +203,6 @@ if [ "$DO_ROLES" = "1" ] && [ -f ./roles-uninstall.sh ]; then
     bash ./roles-uninstall.sh --yes
   fi
 fi
-log "[*] Cabut tema utama..."
-bash ./uninstall.sh
-
-if [ "$DO_PROFILE" = "1" ] && [ -f ./profile-uninstall.sh ]; then
-  log "[*] Cabut Foto Profil..."
-  bash ./profile-uninstall.sh
-fi
-
 if [ "$DO_CHAT" = "1" ] && [ -f ./chat-uninstall.sh ]; then
   log "[*] Cabut Chat Room..."
   if [ "$PURGE_CHAT" = "1" ]; then
@@ -208,6 +210,13 @@ if [ "$DO_CHAT" = "1" ] && [ -f ./chat-uninstall.sh ]; then
   else
     printf 'n\n' | bash ./chat-uninstall.sh
   fi
+fi
+log "[*] Cabut tema utama..."
+bash ./uninstall.sh
+
+if [ "$DO_PROFILE" = "1" ] && [ -f ./profile-uninstall.sh ]; then
+  log "[*] Cabut Foto Profil..."
+  bash ./profile-uninstall.sh
 fi
 
 if [ "$PURGE_MUSIC" = "1" ]; then

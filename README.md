@@ -16,7 +16,7 @@ Dibuat buat **alfa-marketdua-officialss.alfamarket2.my.id** — bebas dipakai ul
 | 🏆 Leaderboard | Ikon trophy di navbar dashboard → modal **Top 10/20 server** berdasarkan pemakaian **CPU / RAM / Disk** live. Global semua server panel, server offline disembunyikan, auto-refresh 10 detik. Data dikumpulkan background tiap menit lewat `leaderboard:collect` |
 | 👥 Panel Roles + Gembok | **Ikut `--all` / default wizard.** 5 level admin (**Admin Panel / Partner Panel / Owner Panel / Business Panel / Developer Panel**) + isolasi user & server: admin non-utama cuma lihat akun/server miliknya + buatannya. **Application API terbuka untuk semua yang sudah punya role**; **Widget & Pengumuman hanya Developer Panel/Admin Utama**; menu Settings/Database/Locations/Nodes/Mounts/Nests tetap main-only. Admin Utama otomatis Developer Panel (level 5) dan kontrol penuh. Butuh `roles-install.sh` |
 | 🎧 Orb Menu | Satu orb melayang pojok kanan bawah (tap → mekar 4 bola): **💬 Chat Room**, **🛍️ Shop Bot** (link diisi manual saat install, ikon toko SVG netral), **✈️ Developer Telegram** (link + nama dev), **🎵 Musik**. Orb muncul di semua halaman panel **termasuk `/admin`**. Player musik: play/pause, stop, next/prev, bar progress bisa di-seek. **Playlist per akun** (bukan global): tiap akun cuma lihat lagu yang dia upload sendiri, tetap sinkron lintas device. Upload/hapus dari orb, file privat di `storage/app/music`, kuota 25 lagu / 300 MB per akun |
-| 💬 Chat Room | Chat global pake identitas akun. **Semua user login bisa kirim pesan** (maks 2000 karakter, rate limit 40/menit). Admin bisa hapus pesan & mute user (username + avatar + badge ADMIN). Polling 2.5 detik, emoji reaksi (6), **@mention** autocomplete, hapus pesan (diri/admin), **mute user** (10m/1j/24j, admin only), online count, anti-spam & rate-limit, XSS-safe. **Notifikasi browser** (tab background) + suara + badge unread. **Auto-prune: pesan >24 jam kehapus otomatis** (cron, bisa diatur `--hours=`). Butuh `chat-install.sh` (nyentuh app code + DB) |
+| 💬 Chat Room | Chat global pake identitas akun. **Semua user login bisa kirim pesan** (maks 2000 karakter, rate limit 40/menit). Admin bisa hapus pesan & mute user (username + avatar + badge ADMIN). Polling 2.5 detik, emoji reaksi (6), **@mention** autocomplete, hapus pesan (diri/admin), **mute user** (10m/1j/24j, admin only), online count, anti-spam & rate-limit, XSS-safe. **Notifikasi browser** (tab background) + suara + badge unread. **Auto-prune: pesan >24 jam kehapus otomatis** (cron, bisa diatur `--hours=`). Ikut default `quick-install.sh` (lewati dengan `--no-chat`); nyentuh app code + DB |
 | 📁 Files & halaman lain | Background gradient gelap, nav glass, tombol membulat + hover lift, baris file ngaca halus, animasi masuk berjenjang, highlight table |
 
 Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
@@ -25,45 +25,46 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.1.6`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.1.7`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 **Cara paling cepat**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.6/quick-install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.7/quick-install.sh | sudo bash
 ```
 Installer langsung tanya di terminal:
 1. deteksi panel,
 2. tampilkan daftar admin `root_admin=1`,
 3. **ID Admin Utama wajib diketik** (tanpa default),
 4. **Link Shop Bot wajib diisi** (tanpa default),
-5. konfirmasi, lalu pasang **tema + roles + gembok**.
+5. konfirmasi, lalu pasang **tema + roles + gembok + maintenance + Chat Room**.
 
 **Non-interaktif**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.6/quick-install.sh | sudo bash -s -- --all --main-admin-id 6 --shop-url "https://t.me/toko-kamu" --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.7/quick-install.sh | sudo bash -s -- --all --main-admin-id 6 --shop-url "https://t.me/toko-kamu" --yes
 ```
-Tema saja: tambah `--theme-only`.
+`--all` sudah termasuk tema + roles + gembok + maintenance + Chat Room.
+Tema saja: tambah `--theme-only`. Lewati chat: `--no-chat`.
 
 **Audit / dry-run**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.6/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.7/quick-install.sh -o /tmp/pti.sh
 bash /tmp/pti.sh --dry-run
 sudo bash /tmp/pti.sh
 ```
 
 **Uninstall**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.6/quick-uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.7/quick-uninstall.sh | sudo bash
 ```
-Default cabut **tema + roles + gembok + maintenance** (data role disimpan). `--purge-all` untuk hapus tabel/kolom roles + state maintenance, `--theme-only` untuk cabut tema saja.
+Default cabut **tema + roles + gembok + maintenance + Chat Room** (data role & tabel chat disimpan). `--purge-all` untuk hapus tabel/kolom roles + state maintenance + tabel `chat_*`, `--theme-only` untuk cabut tema saja (roles & chat dibiarkan), `--no-chat` untuk biarkan chat.
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.1.6
+--ref REF              tag lain, mis. v1.1.7
 --shop-url URL         link Shop Bot (wajib, tidak ada default)
---all                  tema + roles + gembok + maintenance sekaligus (wajib --main-admin-id)
---theme-only           pasang tema saja, tanpa roles/gembok
+--all                  tema + roles + gembok + maintenance + Chat Room (wajib --main-admin-id)
+--theme-only           pasang tema saja, tanpa roles/chat/gembok
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
 --no-verify            lewati verifikasi SHA256SUMS
@@ -71,7 +72,8 @@ Flag:
 --yes                  non-interaktif
 --skip-music --skip-leaderboard --skip-widgets
 --skip-maintenance     lewati Maintenance Mode (ikut --all secara default)
---chat                 pasang Chat Room setelah tema
+--no-chat              lewati Chat Room (ikut --all/default)
+--chat                 pasang Chat Room (manual, biasanya sudah ikut)
 --profile              pasang Foto Profil setelah tema
 --roles                pasang Panel Roles + isolasi user/server (wajib --main-admin-id)
 --main-admin-id N      ID user Developer Panel / Admin Utama (wajib kalau --roles)
@@ -81,12 +83,12 @@ Flag:
 - `main` bergerak tiap commit → `--edge` cuma buat tes. Produksi pakai tag.
 - **Panel Pterodactyl harus sudah terpasang & jalan** — skrip ini pasang tema + backend-nya, bukan install panel dari nol.
 - Butuh root, `curl`, `tar`, `sha256sum`, `python3`, `crontab`, PHP. Minimal panel 1.11 / PHP 8.0.
-- `--chat` bikin tabel DB + cron prune; `--profile` butuh `php-gd`. Keduanya opsional.
+- Chat Room (ikut default) bikin tabel DB + cron prune; lewati dengan `--no-chat`. `--profile` butuh `php-gd`.
 - Checksum **tarball** (bukan isi repo) tidak disimpan di repo supaya tidak self-reference; kalau mau, masukkan manual `--sha256 <hash>`.
 
 ---
 
-## 👥 Panel Roles (opsional)
+## 👥 Panel Roles (ikut default)
 ```bash
 # satu kali, non-interaktif
 sudo bash /tmp/pti.sh --yes --roles --main-admin-id 6
@@ -185,9 +187,9 @@ Output sukses kurang lebih:
 > ```
 > Cara cek letak panel: cari folder yang ada file `artisan`, misal `ls /var/www/*/artisan`.
 
-### Step 5 — (Opsional) Pasang Chat Room
+### Step 5 — Chat Room (ikut otomatis)
 
-Mau fitur chat global antar user? Jalankan **setelah** `install.sh`:
+`quick-install.sh` (tanpa `--no-chat`) sudah memasang Chat Room. Kalau install manual lewat `install.sh`, jalankan **setelah**-nya:
 
 ```bash
 sudo ./chat-install.sh
@@ -195,7 +197,7 @@ sudo ./chat-install.sh
 
 > ℹ️ Orb musik dan leaderboard sudah otomatis aktif dari `install.sh` (musik per akun, leaderboard global top 20).
 > ℹ️ Chat Room bisa dipakai semua user login buat kirim pesan. Admin panel punya akses tambahan: hapus pesan siapa aja dan mute user (10m/1j/24j).
-> ⚠️ Chat beda sama tema — dia nyentuh **app code panel** (controller/model/migration/route) + bikin 3 tabel DB (`chat_*`). Kalau ga mau, skip aja, tema tetap jalan normal (tombol chat di orb cuma diem).
+> ⚠️ Chat nyentuh **app code panel** (controller/model/migration/route) + bikin 3 tabel DB (`chat_*`). Lewati dengan `--no-chat`; tema tetap jalan normal (tombol chat di orb cuma diem).
 
 ### Step 6 — Bersihin cache view (kalau installer ga kebaca perubahan)
 
@@ -232,7 +234,7 @@ sudo -u www-data php artisan view:clear
 cd pterodactyl-theme
 git pull
 sudo ./install.sh          # tema + musik + leaderboard + widget + orb admin
-sudo ./chat-install.sh     # kalau pakai Chat Room
+sudo ./chat-install.sh     # chat (sudah ikut quick-install default)
 ```
 Atau lewat quick-install (tag baru): unduh ulang skrip dari tag terbaru, lalu `sudo bash /tmp/pti.sh --yes --ref <tag-baru>`.
 
@@ -246,25 +248,20 @@ Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 **Kalau dulu install lewat `quick-install.sh`** (tidak punya folder repo), pakai ini:
 ```bash
 # lihat rencana dulu
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.6/quick-uninstall.sh -o /tmp/ptu.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.7/quick-uninstall.sh -o /tmp/ptu.sh
 bash /tmp/ptu.sh --dry-run
 
-# hapus tema + backend musik/leaderboard/widget/orb admin
+# hapus tema + roles + gembok + maintenance + Chat Room (tabel chat TIDAK di-drop)
 sudo bash /tmp/ptu.sh --yes
 
-# sekalian cabut Chat Room + Foto Profil (tabel chat TIDAK di-drop)
-sudo bash /tmp/ptu.sh --yes --chat --profile
-
-# hapus total: drop tabel chat_* + folder musik
-sudo bash /tmp/ptu.sh --yes --purge-chat --profile --purge-music
-# kalau dulu pasang Panel Roles: cabut + hapus data role
-sudo bash /tmp/ptu.sh --yes --roles --purge-roles
+# hapus total: drop tabel/kolom roles + state maintenance + tabel chat_* + folder musik
+sudo bash /tmp/ptu.sh --yes --purge-all --purge-music
 ```
 
 **Kalau punya folder repo:**
 ```bash
 cd pterodactyl-theme
-sudo ./chat-uninstall.sh    # hapus Chat Room dulu (opsional)
+sudo ./chat-uninstall.sh    # hapus Chat Room dulu (opsional, tabel disimpan)
 sudo ./profile-uninstall.sh # hapus Foto Profil (opsional)
 sudo ./roles-uninstall.sh --yes               # cabut Panel Roles, data role tetap
 sudo ./roles-uninstall.sh --yes --purge-roles # hapus total tabel/kolom role
@@ -282,7 +279,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Masalah | Solusi |
 |---|---|
 | `[!] Panel ga ketemu` | Jalanin pakai `PANEL_DIR=/lokasi/panel sudo -E ./install.sh` |
-| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.6/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
+| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.7/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
 | Server status kuning + leaderboard 0 online | Bukan tema. Wings/node belum konek ke panel. Cek `sudo -u www-data php artisan leaderboard:collect -v`, `crontab -u www-data -l`, `systemctl status cron`, `systemctl status wings --no-pager`. Kalau collector bilang gagal ke Wings: cek FQDN node, port, token, firewall, SSL |
 | Tema muncul separo / lama | Cache view: `sudo -u www-data php artisan view:clear` + purge cache browser/Cloudflare |
 | Orb player ga mau muter lagu | Format harus mp3/m4a/ogg/wav/flac/aac dan ukuran maks 64 MB per file |
@@ -292,7 +289,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Hapus lagu balik lagi setelah refresh | Pastikan orb v11+ (hard refresh). Versi lama hapus tanpa nunggu server |
 | Orb ga muncul di `/admin` | `sudo ./admin-patch.sh` lalu `php artisan view:clear` |
 | Chat Room 404 / tombol chat diem | Habis upgrade panel? `sudo ./chat-install.sh` lagi (route-nya ke-timpa). Kalau tombol diem doang: `chat-install.sh` belum pernah dijalankan |
-| Chat `405` — POST `chat/messages` not supported | Backend chat belum dipasang (UI selalu tampil). Jalankan `sudo ./chat-install.sh` atau install ulang pakai `--chat`. Kalau sudah pernah, pastikan `require __DIR__ . '/chat.php';` di `routes/base.php` ada **sebelum** catch-all SPA |
+| Chat `405` — POST `chat/messages` not supported | Backend chat belum dipasang (UI selalu tampil). Jalankan `sudo ./chat-install.sh` atau install ulang (chat ikut default; jangan pakai `--no-chat`). Kalau sudah pernah, pastikan `require __DIR__ . '/chat.php';` di `routes/base.php` ada **sebelum** catch-all SPA |
 | Musik 404 setelah upgrade panel | `sudo ./music-install.sh` lagi (route musik ke-timpa upgrade) |
 | Leaderboard kosong / "data lama" | Cron collector belum jalan. Tes manual: `sudo -u www-data php artisan leaderboard:collect` |
 | Leaderboard 404 setelah upgrade panel | `sudo ./leaderboard-install.sh` lagi (route + cron ke-timpa upgrade) |

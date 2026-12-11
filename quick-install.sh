@@ -5,20 +5,20 @@
 #
 #  Pakai:
 #    curl -fsSL https://raw.githubusercontent.com/alfathzero/\
-#pterodactyl-theme/v1.1.6/quick-install.sh -o /tmp/pti.sh
+#pterodactyl-theme/v1.1.7/quick-install.sh -o /tmp/pti.sh
 #    bash /tmp/pti.sh --dry-run
 #    sudo bash /tmp/pti.sh --yes
 #
 #  Flag:
 #    --panel DIR        lokasi panel (default /var/www/pterodactyl)
-#    --ref REF          tag/commit yang dipakai (default v1.1.6)
+#    --ref REF          tag/commit yang dipakai (default v1.1.7)
 #    --edge             pakai branch main (tanpa jaminan stabil)
 #    --sha256 HASH      cek sha256 tarball manual (opsional)
 #    --no-verify        lewati verifikasi SHA256SUMS
 #    --dry-run          cuma tampilkan rencana, tidak mengubah apa pun
 #    --yes              non-interaktif (wajib kalau bukan TTY)
 #    --skip-music --skip-leaderboard --skip-widgets
-#    --chat             pasang Chat Room setelah tema
+#    --no-chat          jangan pasang Chat Room (ikut default)
 #    --profile          pasang Foto Profil setelah tema
 #    --roles            pasang Panel Roles + isolasi (wajib --main-admin-id)
 #    --main-admin-id N  ID user Developer Panel / Admin Utama
@@ -30,7 +30,7 @@
 set -euo pipefail
 
 REPO="alfathzero/pterodactyl-theme"
-DEFAULT_REF="v1.1.6"
+DEFAULT_REF="v1.1.7"
 DEFAULT_PANEL="/var/www/pterodactyl"
 MIN_PANEL="1.11.0"
 MIN_PHP="8.0.0"
@@ -42,6 +42,7 @@ ASSUME_YES=0
 NO_VERIFY=0
 SHA256_EXPECT=""
 DO_CHAT=0
+NO_CHAT=0
 DO_PROFILE=0
 DO_ROLES=0
 MAIN_ADMIN_ID=""
@@ -127,13 +128,14 @@ require_main_admin() {
 usage() {
   cat <<'EOF'
 quick-install.sh — installer instan pterodactyl-theme
-  Tanpa flag = tema + roles + gembok, lalu tanya ID admin + link shop.
+  Tanpa flag = tema + roles + gembok + maintenance + Chat Room,
+  lalu tanya ID admin + link shop.
 
   --panel DIR        lokasi panel (default /var/www/pterodactyl)
-  --ref REF          tag yang dipakai (default v1.1.6)
+  --ref REF          tag yang dipakai (default v1.1.7)
   --shop-url URL     link Shop Bot (wajib, tidak ada default)
-  --all              tema + roles + gembok/protect sekaligus
-  --theme-only       pasang tema saja, tanpa roles/gembok
+  --all              tema + roles + gembok + maintenance + Chat Room
+  --theme-only       pasang tema saja, tanpa roles/chat/gembok
   --edge             pakai branch main (tanpa jaminan stabil)
   --sha256 HASH      cek sha256 tarball manual
   --no-verify        lewati verifikasi SHA256SUMS
@@ -141,7 +143,7 @@ quick-install.sh — installer instan pterodactyl-theme
   --yes              non-interaktif (wajib --main-admin-id + --shop-url)
   --skip-music --skip-leaderboard --skip-widgets
   --skip-maintenance lewati Maintenance Mode (ikut --all secara default)
-  --chat             pasang Chat Room setelah tema
+  --no-chat          lewati Chat Room (ikut --all/default)
   --profile          pasang Foto Profil setelah tema
   --roles            pasang Panel Roles + isolasi (wajib --main-admin-id)
   --main-admin-id N  ID user Developer Panel / Admin Utama
@@ -153,8 +155,8 @@ while [ $# -gt 0 ]; do
     --panel) shift; [ $# -gt 0 ] || die "--panel butuh nilai"; PANEL="$1" ;;
     --ref) shift; [ $# -gt 0 ] || die "--ref butuh nilai"; REF="$1" ;;
     --shop-url) shift; [ $# -gt 0 ] || die "--shop-url butuh nilai"; SHOP_URL="$1"; SHOP_URL_SET=1 ;;
-    --all) DO_ALL=1; DO_ROLES=1; MODE_SET=1 ;;
-    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; MODE_SET=1 ;;
+    --all) DO_ALL=1; DO_ROLES=1; DO_CHAT=1; MODE_SET=1 ;;
+    --theme-only|--no-roles) THEME_ONLY=1; DO_ROLES=0; DO_CHAT=0; MODE_SET=1 ;;
     --edge) REF="main" ;;
     --sha256) shift; [ $# -gt 0 ] || die "--sha256 butuh nilai"; SHA256_EXPECT="$1" ;;
     --no-verify) NO_VERIFY=1 ;;
@@ -165,6 +167,7 @@ while [ $# -gt 0 ]; do
     --skip-widgets) SKIP_WIDGETS=1 ;;
     --skip-maintenance|--no-maintenance) SKIP_MAINTENANCE=1 ;;
     --chat) DO_CHAT=1 ;;
+    --no-chat|--skip-chat) NO_CHAT=1 ;;
     --profile) DO_PROFILE=1 ;;
     --roles) DO_ROLES=1; MODE_SET=1 ;;
     --main-admin-id) shift; [ $# -gt 0 ] || die "--main-admin-id butuh nilai"; MAIN_ADMIN_ID="$1" ;;
@@ -174,10 +177,14 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-# Tanpa flag + interaktif = all-in-one (tema + roles + gembok).
+# Tanpa flag + interaktif = all-in-one (tema + roles + gembok + maintenance + chat).
 # Mode --yes tanpa flag tetap tema saja supaya otomasi lama tidak pecah.
 if [ "$MODE_SET" = "0" ] && [ "$ASSUME_YES" = "0" ]; then
-  DO_ALL=1; DO_ROLES=1
+  DO_ALL=1; DO_ROLES=1; DO_CHAT=1
+fi
+# --no-chat / --theme-only selalu menang di urutan terakhir.
+if [ "$NO_CHAT" = "1" ] || [ "$THEME_ONLY" = "1" ]; then
+  DO_CHAT=0
 fi
 
 # ---------- deteksi panel ----------
@@ -220,10 +227,14 @@ fi
 FREE_KB="$(df -Pk /tmp | awk 'NR==2 {print $4}')"
 [ "${FREE_KB:-0}" -ge 300000 ] || die "Ruang /tmp kurang dari 300 MB"
 # ---------- mode + input wajib ----------
+MODE_DESC="Tema"
+[ "$DO_ROLES" = "1" ] && MODE_DESC="Tema + Roles + Gembok"
+[ "$DO_ROLES" = "1" ] && [ "$SKIP_MAINTENANCE" = "0" ] && MODE_DESC="$MODE_DESC + Maintenance"
+[ "$DO_CHAT" = "1" ] && MODE_DESC="$MODE_DESC + Chat Room"
 log ""
 log "=== Pterodactyl Theme Installer ==="
 log "  Panel : $PANEL (v${VER:-?})"
-log "  Mode  : $([ "$DO_ROLES" = "1" ] && echo 'Tema + Roles + Gembok' || echo 'Tema saja')"
+log "  Mode  : $MODE_DESC"
 log ""
 if [ "$DRY_RUN" = "0" ]; then
   if [ "$DO_ROLES" = "1" ]; then
@@ -438,11 +449,13 @@ PY
   fi
 fi
 
-# chat: tombol selalu tampil, backend cuma kalau --chat
-if ! grep -q "chat.php" "$PANEL/routes/base.php" 2>/dev/null; then
-  warn "Tombol Chat Room tampil, tapi backend chat BELUM dipasang."
-  warn "  Aktifkan: ulangi install dengan --chat"
-  warn "  (abaikan kalau memang tidak mau pakai Chat Room)"
+# chat: tombol selalu tampil; pastikan backend sesuai mode
+if [ "$DO_CHAT" = "1" ] && ! grep -q "chat.php" "$PANEL/routes/base.php" 2>/dev/null; then
+  warn "Chat Room dipilih tapi backend BELUM terpasang."
+  warn "  Cek log install di atas, atau jalankan: sudo ./chat-install.sh"
+fi
+if [ "$DO_CHAT" = "0" ]; then
+  log "    Chat Room: dilewati (pakai --all / tanpa --no-chat untuk pasang)"
 fi
 
 log ""
