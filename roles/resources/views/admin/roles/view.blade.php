@@ -93,7 +93,6 @@
                                     @if($canAssign)
                                         <form action="{{ route('admin.roles.remove', ['role' => $role->id, 'user' => $member->id]) }}" method="POST">
                                             {{ csrf_field() }}
-                                            {{ method_field('DELETE') }}
                                             <button type="submit" class="btn btn-xs btn-danger">Keluarkan</button>
                                         </form>
                                     @endif
