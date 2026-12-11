@@ -25,11 +25,11 @@ Semua animasi otomatis nonaktif kalau OS pakai `prefers-reduced-motion`.
 
 ## ⚡ Instal instan (tag tetap + verifikasi + dry-run + rollback)
 
-Skrip ini ambil **tag rilis** (`v1.1.1`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
+Skrip ini ambil **tag rilis** (`v1.1.2`), bukan `main`, jadi kode yang dieksekusi tidak berubah-ubah. Tiap file dicek pakai `SHA256SUMS`; kalau install gagal di tengah, file panel yang tersentuh dikembalikan dari snapshot.
 
 ```bash
 # 1. unduh dulu (biar bisa dibaca / diaudit)
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.1/quick-install.sh -o /tmp/pti.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.2/quick-install.sh -o /tmp/pti.sh
 
 # 2. lihat rencana, tidak mengubah file
 bash /tmp/pti.sh --dry-run
@@ -43,13 +43,13 @@ Link disimpan di `public/assets/custom-theme-config.js` dan dibaca `custom-orb.j
 
 Sekali jalan (non-interaktif):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.1/quick-install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.2/quick-install.sh | sudo bash -s -- --yes
 ```
 
 Flag:
 ```
 --panel DIR            lokasi panel (default /var/www/pterodactyl)
---ref REF              tag lain, mis. v1.1.1
+--ref REF              tag lain, mis. v1.1.2
 --shop-url URL         link Shop Bot (default link tema)
 --edge                 pakai main (buat tes, bukan produksi)
 --sha256 HASH          cek sha256 tarball manual
@@ -228,7 +228,7 @@ Lalu hard refresh browser lagi (file tema selalu naik versi `?v=`-nya).
 **Kalau dulu install lewat `quick-install.sh`** (tidak punya folder repo), pakai ini:
 ```bash
 # lihat rencana dulu
-curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.1/quick-uninstall.sh -o /tmp/ptu.sh
+curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.2/quick-uninstall.sh -o /tmp/ptu.sh
 bash /tmp/ptu.sh --dry-run
 
 # hapus tema + backend musik/leaderboard/widget/orb admin
@@ -264,7 +264,7 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 | Masalah | Solusi |
 |---|---|
 | `[!] Panel ga ketemu` | Jalanin pakai `PANEL_DIR=/lokasi/panel sudo -E ./install.sh` |
-| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.1/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
+| `/admin` 500 setelah pasang / uninstall tema | Sisa menu/orb/route widget di layout admin. Jalankan `curl -fsSL https://raw.githubusercontent.com/alfathzero/pterodactyl-theme/v1.1.2/fix-admin.sh \| sudo bash` atau `sudo ./fix-admin.sh`. Versi baru juga otomatis bersihin pas install/uninstall |
 | Server status kuning + leaderboard 0 online | Bukan tema. Wings/node belum konek ke panel. Cek `sudo -u www-data php artisan leaderboard:collect -v`, `crontab -u www-data -l`, `systemctl status cron`, `systemctl status wings --no-pager`. Kalau collector bilang gagal ke Wings: cek FQDN node, port, token, firewall, SSL |
 | Tema muncul separo / lama | Cache view: `sudo -u www-data php artisan view:clear` + purge cache browser/Cloudflare |
 | Orb player ga mau muter lagu | Format harus mp3/m4a/ogg/wav/flac/aac dan ukuran maks 64 MB per file |
@@ -302,7 +302,6 @@ Pengumuman dashboard juga tetap disimpan di `storage/app/announcement.json`. Hap
 assets/        custom-auth-3d.css|js   -> public/assets/ (login)
                custom-stats.js         -> public/assets/ (bar progress console)
                custom-orb.css|js       -> public/assets/ (orb menu: chat/shop/tg/musik + player)
-               custom-shop-bot.jpg     -> public/assets/ (logo orb Shop Bot)
                custom-chat.css|js      -> public/assets/ (window chat)
                custom-widgets.css|js   -> public/assets/ (widget dashboard + island pengumuman + notifikasi)
                custom-profile.css|js   -> public/assets/ (upload foto profil + avatar navbar)
@@ -349,7 +348,7 @@ uninstall.sh          restore tema dari backup
 - `templates/base-core.blade.php` mengandung blok **SANO NEON** (toast "Selamat Pagi/Siang/Malam, Hai <user> 👋" neon) di dalam `@section('container')`. Mau buang? Hapus bagian di antara `{{-- START: SANO NEON --}}` sampai `{{-- END: SANO NEON --}}`.
 - Playlist musik sekarang **per akun dan disimpan di server** (`storage/app/music/playlist.json`). File lagu privat, hanya bisa di-stream lewat `/music/stream/{file}` setelah login dan hanya oleh pemiliknya (admin utama boleh moderasi). Kuota 25 lagu / 300 MB per akun.
 - File lagu lama dari versi publik otomatis dimigrasi ke storage privat dengan `owner_id: 0` (tersembunyi). Untuk mengklaim/menghapusnya, edit `playlist.json` atau jalankan `music-uninstall.sh --purge-files`.
-- Link Shop Bot diatur di `public/assets/custom-theme-config.js` (`window.PTERO_CFG.shopUrl`), fallback ke `assets/custom-orb.js` (`SHOP_URL`). Ikonnya `assets/custom-shop-bot.jpg`. Link Developer (`TG_URL`) tetap di `custom-orb.js`.
+- Link Shop Bot diatur di `public/assets/custom-theme-config.js` (`window.PTERO_CFG.shopUrl`), fallback ke `assets/custom-orb.js` (`SHOP_URL`). Ikon shop sekarang SVG toko bawaan di `custom-orb.js` (tidak bawa foto profil bot). Link Developer (`TG_URL`) tetap di `custom-orb.js`.
 - **Foto profil**: setiap user bisa upload dari halaman `/account` (kartu "Foto Profil" paling atas). Foto di-crop center + resize ke 256×256 JPEG via GD, disimpan di `storage/app/private/avatars/{user_id}.jpg` (privat, butuh login buat akses lewat `/profile/avatar/{id}`). Avatar otomatis muncul di **chat room** (avatar bulat per pesan, fallback inisial gradient kalau belum upload) dan **navbar** (ganti ikon akun). Admin bisa lihat avatar user lain, user biasa cuma bisa lihat sendiri. `profile-install.sh` menambahkan migration (`avatar_path` di tabel `users`), controller `ProfileAvatarController`, route `routes/profile.php`, dan patch `User.php` (fillable + accessor `avatar_url`). Butuh `php-gd`.
 
 - Widget dashboard ambil data dari satu endpoint `/widgets/data` (cache global 60 detik). Status online ikut cache `leaderboard.json`; history sparkline di `storage/app/leaderboard-history.json` (60 titik terakhir, ditulis collector tiap menit). Pengumuman disimpan di `storage/app/announcement.json` dan diedit dari `/admin` → **Widget & Pengumuman**. Traffic pengunjung dihitung middleware `TrackVisitor` dan disimpan di Redis.

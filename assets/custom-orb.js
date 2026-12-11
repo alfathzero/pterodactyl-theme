@@ -14,6 +14,7 @@
     file: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-3 8.5c0 .8-.7 1.5-1.5 1.5h-5c-.8 0-1.5-.7-1.5-1.5v-3c0-.8.7-1.5 1.5-1.5h1.8l.4.6c.1.2.3.3.5.3h2.3c.8 0 1.5.7 1.5 1.5v2.1z"/></svg>',
     telegram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>',
     chat: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 5.9 2 10.7c0 2.7 1.4 5.1 3.7 6.7-.1.8-.6 2.3-1.9 3.6 2.5-.2 4.4-1.3 5.4-2.1.9.2 1.8.3 2.8.3 5.5 0 10-3.9 10-8.7S17.5 2 12 2z"/></svg>',
+    shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9 20v-6h6v6"/></svg>',
     bubble: '<svg class="mo-bub" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 3 6.5 3 10.7c0 2.4 1.3 4.6 3.4 6-.2 1-.9 2.4-2.2 3.3 2.3 0 4.2-.9 5.5-1.8 1.6.5 3.3.5 5 .2 3.5-.8 6.1-3.4 6.2-6.6 0 0 0-.1 0-.2C20.9 6.4 17 3 12 3z"/><circle cx="8" cy="11" r="1.2" fill="#0d1420"/><circle cx="12" cy="11" r="1.2" fill="#0d1420"/><circle cx="16" cy="11" r="1.2" fill="#0d1420"/></svg>',
     x: '<svg class="mo-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
   };
@@ -135,7 +136,7 @@
     shopSub.className = 'orb-sub'; shopSub.id = 'sub-shop'; shopSub.href = SHOP_URL;
     shopSub.target = '_blank'; shopSub.rel = 'noopener noreferrer'; shopSub.setAttribute('data-tip', 'Shop Bot 🛍️');
     shopSub.setAttribute('aria-label', 'Shop bot Telegram');
-    shopSub.innerHTML = '<img src="/assets/custom-shop-bot.jpg" alt="Shop">';
+    shopSub.innerHTML = IC.shop;
     var tgSub = document.createElement('a');
     tgSub.className = 'orb-sub'; tgSub.id = 'sub-tg'; tgSub.href = TG_URL;
     tgSub.target = '_blank'; tgSub.rel = 'noopener noreferrer'; tgSub.setAttribute('data-tip', 'Developer ✈️');

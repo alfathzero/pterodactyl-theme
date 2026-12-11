@@ -4,7 +4,7 @@
 
 @section('assets')
     <link rel="stylesheet" href="/assets/custom-anim.css?v=28">
-    <link rel="stylesheet" href="/assets/custom-orb.css?v=8">
+    <link rel="stylesheet" href="/assets/custom-orb.css?v=9">
     <link rel="stylesheet" href="/assets/custom-chat.css?v=4">
     <link rel="stylesheet" href="/assets/custom-leaderboard.css?v=3">
     <link rel="stylesheet" href="/assets/custom-widgets.css?v=7">
@@ -148,7 +148,7 @@
     <script src="/assets/custom-stats.js?v=2"></script>
     <script src="/assets/custom-glass.js?v=2"></script>
     <script src="/assets/custom-theme-config.js?v=1"></script>
-    <script src="/assets/custom-orb.js?v=16"></script>
+    <script src="/assets/custom-orb.js?v=17"></script>
     <script src="/assets/custom-chat.js?v=12"></script>
     <script src="/assets/custom-leaderboard.js?v=3"></script>
     <script src="/assets/custom-widgets.js?v=13"></script>
